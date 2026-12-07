@@ -1,0 +1,189 @@
+{
+  "_note": "FICTIONAL placeholder data. Photo-guide-only graph (no pos, no VPS map). Light rail -> Line 2 transfer goes OUTSIDE the ticket gates. Layout and times invented until the field survey.",
+  "id": "sasang",
+  "name": {
+    "en": "Sasang",
+    "zh-Hant": "沙上",
+    "ko": "사상"
+  },
+  "lines": [
+    "2",
+    "BGL"
+  ],
+  "nodes": [
+    {
+      "id": "bgl_platform",
+      "type": "platform",
+      "name": {
+        "en": "Light rail platform",
+        "zh-Hant": "輕軌月台",
+        "ko": "경전철 승강장"
+      },
+      "floor": 2
+    },
+    {
+      "id": "bgl_concourse",
+      "type": "junction",
+      "name": {
+        "en": "Light rail concourse",
+        "zh-Hant": "輕軌大廳",
+        "ko": "경전철 대합실"
+      },
+      "floor": 1
+    },
+    {
+      "id": "bgl_gate",
+      "type": "gate",
+      "name": {
+        "en": "Light rail ticket gates",
+        "zh-Hant": "輕軌驗票閘門",
+        "ko": "경전철 개찰구"
+      },
+      "floor": 1
+    },
+    {
+      "id": "transfer_walkway",
+      "type": "transfer",
+      "name": {
+        "en": "Transfer walkway (outside the gates)",
+        "zh-Hant": "轉乘通道（閘門外）",
+        "ko": "환승 통로 (개찰구 밖)"
+      },
+      "floor": 1
+    },
+    {
+      "id": "l2_entrance",
+      "type": "junction",
+      "name": {
+        "en": "Line 2 entrance",
+        "zh-Hant": "2號線入口",
+        "ko": "2호선 입구"
+      },
+      "floor": 0
+    },
+    {
+      "id": "l2_concourse",
+      "type": "junction",
+      "name": {
+        "en": "Line 2 concourse",
+        "zh-Hant": "2號線大廳",
+        "ko": "2호선 대합실"
+      },
+      "floor": -1
+    },
+    {
+      "id": "l2_ticket_machine",
+      "type": "ticket_machine",
+      "name": {
+        "en": "Ticket machines",
+        "zh-Hant": "售票機",
+        "ko": "승차권 발매기"
+      },
+      "floor": -1
+    },
+    {
+      "id": "l2_gate",
+      "type": "gate",
+      "name": {
+        "en": "Line 2 ticket gates",
+        "zh-Hant": "2號線驗票閘門",
+        "ko": "2호선 개찰구"
+      },
+      "floor": -1
+    },
+    {
+      "id": "l2_platform",
+      "type": "platform",
+      "name": {
+        "en": "Line 2 platform",
+        "zh-Hant": "2號線月台",
+        "ko": "2호선 승강장"
+      },
+      "floor": -2
+    }
+  ],
+  "edges": [
+    {
+      "from": "bgl_platform",
+      "to": "bgl_concourse",
+      "action": "down_escalator",
+      "stairs": false,
+      "seconds": 40,
+      "photo": "photos/sasang/e01.jpg",
+      "enabled": true
+    },
+    {
+      "from": "bgl_concourse",
+      "to": "bgl_gate",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 15,
+      "photo": "photos/sasang/e02.jpg",
+      "enabled": true
+    },
+    {
+      "from": "bgl_gate",
+      "to": "transfer_walkway",
+      "action": "exit_gate",
+      "stairs": false,
+      "seconds": 10,
+      "photo": "photos/sasang/e03.jpg",
+      "enabled": true
+    },
+    {
+      "from": "transfer_walkway",
+      "to": "l2_entrance",
+      "action": "down_stairs",
+      "stairs": true,
+      "seconds": 60,
+      "photo": "photos/sasang/e04.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_entrance",
+      "to": "l2_concourse",
+      "action": "down_escalator",
+      "stairs": false,
+      "seconds": 30,
+      "photo": "photos/sasang/e05.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_concourse",
+      "to": "l2_ticket_machine",
+      "action": "turn_left",
+      "stairs": false,
+      "seconds": 10,
+      "photo": "photos/sasang/e06.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_ticket_machine",
+      "to": "l2_gate",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 10,
+      "photo": "photos/sasang/e07.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_concourse",
+      "to": "l2_gate",
+      "action": "pass_gate",
+      "stairs": false,
+      "seconds": 15,
+      "photo": "photos/sasang/e08.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_gate",
+      "to": "l2_platform",
+      "action": "down_stairs",
+      "stairs": true,
+      "seconds": 25,
+      "photo": "photos/sasang/e09.jpg",
+      "enabled": true
+    }
+  ],
+  "destinations": []
+}

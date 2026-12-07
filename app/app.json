@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "BeGo",
+    "slug": "busan-metro-buddy",
+    "scheme": "busanmetrobuddy",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.prototype.busanmetrobuddy"
+    },
+    "android": {
+      "package": "com.prototype.busanmetrobuddy",
+      "adaptiveIcon": {
+        "backgroundColor": "#012A71",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-video",
+      [
+        "@reactvision/react-viro",
+        {
+          "telemetry": false,
+          "ios": {
+            "cameraUsagePermission": "The camera is used to find your position inside the station and show AR directions.",
+            "microphoneUsagePermission": "The microphone is not used for navigation.",
+            "photosPermission": "Photo access is not used for navigation.",
+            "savePhotosPermission": "Photo saving is not used for navigation.",
+            "locationUsagePermission": "Your location is used to suggest the nearest station before you go underground."
+          },
+          "android": {
+            "xRMode": [
+              "AR"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
+    ]
+  }
+}

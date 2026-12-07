@@ -1,0 +1,271 @@
+{
+  "mapId": "seomyeon-v1",
+  "poseConvention": "map_from_camera_opencv",
+  "scaleStatus": "estimated",
+  "samples": [
+    {
+      "clip": "v1",
+      "raw_frame": 22,
+      "time_seconds": 1.4681133786848073,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            52.35822901233391,
+            11.85928649541546,
+            -15.355946972776625
+          ],
+          "rotation": [
+            -0.3385135235682904,
+            -0.04393013194410536,
+            0.938152414751443,
+            -0.05786868380039944
+          ]
+        },
+        "confidence": 0.573,
+        "inliers": 86,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v2",
+      "raw_frame": 22,
+      "time_seconds": 1.4681648745519713,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            24.815392861583337,
+            6.037925697717151,
+            -3.3535420403657676
+          ],
+          "rotation": [
+            0.347201350817468,
+            0.0025099531801908376,
+            0.9299443566681785,
+            -0.12103063920580874
+          ]
+        },
+        "confidence": 0.367,
+        "inliers": 55,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v3",
+      "raw_frame": 22,
+      "time_seconds": 1.46814301430143,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            10.447802893354691,
+            0.938612577846395,
+            1.4536504082478987
+          ],
+          "rotation": [
+            0.8710526184944073,
+            0.07034257512677272,
+            0.4747819814723264,
+            -0.10440942489920389
+          ]
+        },
+        "confidence": 0.44,
+        "inliers": 66,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v4",
+      "raw_frame": 22,
+      "time_seconds": 1.4681291547958215,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            12.334785710154064,
+            1.2289279578418908,
+            1.7646234608448745
+          ],
+          "rotation": [
+            0.9272591937781167,
+            0.07816255209771268,
+            0.36550007911919924,
+            -0.02215164028663567
+          ]
+        },
+        "confidence": 0.347,
+        "inliers": 52,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v5",
+      "raw_frame": 22,
+      "time_seconds": 1.4681234567901236,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            11.697082857674982,
+            1.3341381905244458,
+            -1.6890855026718863
+          ],
+          "rotation": [
+            -0.46619787713128097,
+            -0.027014696889521652,
+            0.8767934399724411,
+            -0.11473015789907998
+          ]
+        },
+        "confidence": 0.373,
+        "inliers": 56,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v6",
+      "raw_frame": 22,
+      "time_seconds": 1.4681374764595103,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            11.343012740598763,
+            1.1010266882835784,
+            -0.09239185337617783
+          ],
+          "rotation": [
+            0.9519738280281309,
+            0.08376461296571976,
+            0.29442113485688587,
+            0.006746533461965752
+          ]
+        },
+        "confidence": 0.707,
+        "inliers": 106,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v7",
+      "raw_frame": 22,
+      "time_seconds": 1.4681333333333333,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            88.08033601119814,
+            -10.345483049977112,
+            29.256904949686124
+          ],
+          "rotation": [
+            0.9193758566936713,
+            0.08134099028842617,
+            0.3848705712237078,
+            0.0025141268092762187
+          ]
+        },
+        "confidence": 0.66,
+        "inliers": 99,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    },
+    {
+      "clip": "v8",
+      "raw_frame": 22,
+      "time_seconds": 1.468130787037037,
+      "yaw_deg": 112.5,
+      "width": 384,
+      "height": 384,
+      "fx": 192,
+      "fy": 192,
+      "cx": 192,
+      "cy": 192,
+      "result": {
+        "success": true,
+        "pose": {
+          "position": [
+            18.648950399662084,
+            2.0268733505053516,
+            -10.607348918571352
+          ],
+          "rotation": [
+            0.8892010900767021,
+            0.06114037864402976,
+            -0.45246563900372966,
+            0.029293702849181487
+          ]
+        },
+        "confidence": 0.527,
+        "inliers": 79,
+        "priorUsed": false,
+        "candidates": 10,
+        "uprightK": 0
+      }
+    }
+  ]
+}

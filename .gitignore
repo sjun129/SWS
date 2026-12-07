@@ -1,0 +1,21 @@
+node_modules/
+.expo/
+dist/
+__pycache__/
+.venv/
+*.log
+android/
+ios/
+
+# raw capture media (kept on the GPU server / local disk; GitHub rejects >100 MB)
+*.mp4
+*.MP4
+*.HEIC
+*.heic
+*.npz
+# device pairing QR codes
+adb-pair-qr.png
+expo-go-qr.png
+# secrets
+.env*
+!.env.example

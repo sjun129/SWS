@@ -1,0 +1,735 @@
+{
+  "_note": "Seomyeon station structure from Busan Transportation Corporation open data (facility map 2026-10-31 and universal-design key maps): floors B1 concourse / B2 Line 1 platform + Line 2 hall / B3 Line 2 platform, 14 exits (1-13, 15; no 14), exit-landmark pairs as printed on the official facility map. ESTIMATES to replace in the field survey (team D): node positions in station-local metres (x east, y up, z south, origin = OSM station node 35.157774,129.059259; exits and platform centres from OpenStreetMap 2026-12-06, halls/gates/elevators interpolated, NOT yet aligned to VPS map seomyeon-v1), edge seconds, ticket-gate positions and count, stairs vs escalator per exit (all exits marked as stairs until checked), which elevator reaches which exit. walkMinutes omitted on purpose (not measured). Photos are placeholder paths.",
+  "id": "seomyeon",
+  "name": {
+    "en": "Seomyeon",
+    "zh-Hant": "西面",
+    "ko": "서면"
+  },
+  "lines": [
+    "1",
+    "2"
+  ],
+  "vpsMapId": "seomyeon-v1",
+  "nodes": [
+    {
+      "id": "l2_platform",
+      "type": "platform",
+      "name": {
+        "en": "Line 2 platform",
+        "zh-Hant": "2號線月台",
+        "ko": "2호선 승강장"
+      },
+      "pos": [
+        -14.9,
+        -14.0,
+        9.3
+      ],
+      "floor": -3
+    },
+    {
+      "id": "l2_platform_esc",
+      "type": "escalator",
+      "name": {
+        "en": "Line 2 platform escalator",
+        "zh-Hant": "2號線月台電扶梯",
+        "ko": "2호선 승강장 에스컬레이터"
+      },
+      "pos": [
+        -24.9,
+        -14.0,
+        9.3
+      ],
+      "floor": -3
+    },
+    {
+      "id": "l2_platform_elev",
+      "type": "elevator",
+      "name": {
+        "en": "Line 2 platform elevator",
+        "zh-Hant": "2號線月台電梯",
+        "ko": "2호선 승강장 엘리베이터"
+      },
+      "pos": [
+        -8.9,
+        -14.0,
+        12.3
+      ],
+      "floor": -3
+    },
+    {
+      "id": "l2_b2_hall",
+      "type": "junction",
+      "name": {
+        "en": "Line 2 hall (B2)",
+        "zh-Hant": "2號線大廳（地下2樓）",
+        "ko": "2호선 대합실 (지하 2층)"
+      },
+      "pos": [
+        -28.9,
+        -9.0,
+        13.3
+      ],
+      "floor": -2,
+      "relocalize": true
+    },
+    {
+      "id": "l1_platform",
+      "type": "platform",
+      "name": {
+        "en": "Line 1 platform",
+        "zh-Hant": "1號線月台",
+        "ko": "1호선 승강장"
+      },
+      "pos": [
+        20.9,
+        -9.0,
+        -44.9
+      ],
+      "floor": -2
+    },
+    {
+      "id": "b1_paid_area",
+      "type": "junction",
+      "name": {
+        "en": "Concourse (inside the gates)",
+        "zh-Hant": "大廳（閘門內）",
+        "ko": "대합실 (개찰구 안)"
+      },
+      "pos": [
+        3.0,
+        -4.0,
+        -17.8
+      ],
+      "floor": -1,
+      "relocalize": true
+    },
+    {
+      "id": "b1_elev",
+      "type": "elevator",
+      "name": {
+        "en": "Concourse elevator",
+        "zh-Hant": "大廳電梯",
+        "ko": "대합실 엘리베이터"
+      },
+      "pos": [
+        -8.9,
+        -4.0,
+        12.3
+      ],
+      "floor": -1
+    },
+    {
+      "id": "gates_west",
+      "type": "gate",
+      "name": {
+        "en": "West ticket gates",
+        "zh-Hant": "西側驗票閘門",
+        "ko": "서쪽 개찰구"
+      },
+      "pos": [
+        -13.6,
+        -4.0,
+        1.0
+      ],
+      "floor": -1
+    },
+    {
+      "id": "gates_east",
+      "type": "gate",
+      "name": {
+        "en": "East ticket gates",
+        "zh-Hant": "東側驗票閘門",
+        "ko": "동쪽 개찰구"
+      },
+      "pos": [
+        18.0,
+        -4.0,
+        -26.5
+      ],
+      "floor": -1
+    },
+    {
+      "id": "b1_west_hall",
+      "type": "junction",
+      "name": {
+        "en": "West concourse (exits 1–5, 7, 9, 11)",
+        "zh-Hant": "西側大廳（1–5、7、9、11號出口）",
+        "ko": "서쪽 대합실 (1~5, 7, 9, 11번 출구)"
+      },
+      "pos": [
+        -30.3,
+        -4.0,
+        19.8
+      ],
+      "floor": -1,
+      "relocalize": true
+    },
+    {
+      "id": "b1_east_hall",
+      "type": "junction",
+      "name": {
+        "en": "East concourse (exits 6, 8, 10, 12, 13, 15)",
+        "zh-Hant": "東側大廳（6、8、10、12、13、15號出口）",
+        "ko": "동쪽 대합실 (6, 8, 10, 12, 13, 15번 출구)"
+      },
+      "pos": [
+        32.9,
+        -4.0,
+        -35.2
+      ],
+      "floor": -1,
+      "relocalize": true
+    },
+    {
+      "id": "exit1",
+      "type": "exit",
+      "name": {
+        "en": "Exit 1",
+        "zh-Hant": "1號出口",
+        "ko": "1번 출구"
+      },
+      "pos": [
+        -19.7,
+        0.0,
+        99.0
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit2",
+      "type": "exit",
+      "name": {
+        "en": "Exit 2",
+        "zh-Hant": "2號出口",
+        "ko": "2번 출구"
+      },
+      "pos": [
+        0.1,
+        0.0,
+        100.7
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit3",
+      "type": "exit",
+      "name": {
+        "en": "Exit 3",
+        "zh-Hant": "3號出口",
+        "ko": "3번 출구"
+      },
+      "pos": [
+        -49.5,
+        0.0,
+        60.6
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit4",
+      "type": "exit",
+      "name": {
+        "en": "Exit 4",
+        "zh-Hant": "4號出口",
+        "ko": "4번 출구"
+      },
+      "pos": [
+        17.7,
+        0.0,
+        60.5
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit5",
+      "type": "exit",
+      "name": {
+        "en": "Exit 5",
+        "zh-Hant": "5號出口",
+        "ko": "5번 출구"
+      },
+      "pos": [
+        -60.8,
+        0.0,
+        49.6
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit6",
+      "type": "exit",
+      "name": {
+        "en": "Exit 6",
+        "zh-Hant": "6號出口",
+        "ko": "6번 출구"
+      },
+      "pos": [
+        39.8,
+        0.0,
+        39.8
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit7",
+      "type": "exit",
+      "name": {
+        "en": "Exit 7",
+        "zh-Hant": "7號出口",
+        "ko": "7번 출구"
+      },
+      "pos": [
+        -122.7,
+        0.0,
+        53.1
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit8",
+      "type": "exit",
+      "name": {
+        "en": "Exit 8",
+        "zh-Hant": "8號出口",
+        "ko": "8번 출구"
+      },
+      "pos": [
+        81.9,
+        0.0,
+        0.4
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit9",
+      "type": "exit",
+      "name": {
+        "en": "Exit 9",
+        "zh-Hant": "9號出口",
+        "ko": "9번 출구"
+      },
+      "pos": [
+        -124.1,
+        0.0,
+        -32.5
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit10",
+      "type": "exit",
+      "name": {
+        "en": "Exit 10",
+        "zh-Hant": "10號出口",
+        "ko": "10번 출구"
+      },
+      "pos": [
+        52.0,
+        0.0,
+        -19.0
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit11",
+      "type": "exit",
+      "name": {
+        "en": "Exit 11",
+        "zh-Hant": "11號出口",
+        "ko": "11번 출구"
+      },
+      "pos": [
+        -60.4,
+        0.0,
+        -31.7
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit12",
+      "type": "exit",
+      "name": {
+        "en": "Exit 12",
+        "zh-Hant": "12號出口",
+        "ko": "12번 출구"
+      },
+      "pos": [
+        85.4,
+        0.0,
+        -116.1
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit13",
+      "type": "exit",
+      "name": {
+        "en": "Exit 13",
+        "zh-Hant": "13號出口",
+        "ko": "13번 출구"
+      },
+      "pos": [
+        -8.5,
+        0.0,
+        -58.5
+      ],
+      "floor": 0
+    },
+    {
+      "id": "exit15",
+      "type": "exit",
+      "name": {
+        "en": "Exit 15",
+        "zh-Hant": "15號出口",
+        "ko": "15번 출구"
+      },
+      "pos": [
+        66.5,
+        0.0,
+        -127.3
+      ],
+      "floor": 0
+    }
+  ],
+  "edges": [
+    {
+      "from": "l2_platform",
+      "to": "l2_platform_esc",
+      "action": "turn_left",
+      "stairs": false,
+      "seconds": 20,
+      "photo": "photos/seomyeon/e01.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_platform_esc",
+      "to": "l2_b2_hall",
+      "action": "up_escalator",
+      "stairs": false,
+      "seconds": 35,
+      "photo": "photos/seomyeon/e02.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_platform",
+      "to": "l2_platform_elev",
+      "action": "turn_right",
+      "stairs": false,
+      "seconds": 15,
+      "photo": "photos/seomyeon/e03.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_platform_elev",
+      "to": "b1_elev",
+      "action": "elevator",
+      "stairs": false,
+      "seconds": 60,
+      "photo": "photos/seomyeon/e04.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_elev",
+      "to": "b1_paid_area",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 15,
+      "photo": "photos/seomyeon/e05.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l2_b2_hall",
+      "to": "b1_paid_area",
+      "action": "up_escalator",
+      "stairs": false,
+      "seconds": 35,
+      "photo": "photos/seomyeon/e06.jpg",
+      "enabled": true
+    },
+    {
+      "from": "l1_platform",
+      "to": "b1_paid_area",
+      "action": "up_escalator",
+      "stairs": false,
+      "seconds": 40,
+      "photo": "photos/seomyeon/e07.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_paid_area",
+      "to": "gates_west",
+      "action": "turn_left",
+      "stairs": false,
+      "seconds": 25,
+      "photo": "photos/seomyeon/e08.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_paid_area",
+      "to": "gates_east",
+      "action": "turn_right",
+      "stairs": false,
+      "seconds": 30,
+      "photo": "photos/seomyeon/e09.jpg",
+      "enabled": true
+    },
+    {
+      "from": "gates_west",
+      "to": "b1_west_hall",
+      "action": "exit_gate",
+      "stairs": false,
+      "seconds": 25,
+      "photo": "photos/seomyeon/e10.jpg",
+      "enabled": true
+    },
+    {
+      "from": "gates_east",
+      "to": "b1_east_hall",
+      "action": "exit_gate",
+      "stairs": false,
+      "seconds": 25,
+      "photo": "photos/seomyeon/e11.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit1",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 48,
+      "photo": "photos/seomyeon/e12.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit2",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 51,
+      "photo": "photos/seomyeon/e13.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit3",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 54,
+      "photo": "photos/seomyeon/e14.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit4",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 57,
+      "photo": "photos/seomyeon/e15.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit5",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 45,
+      "photo": "photos/seomyeon/e16.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit7",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 51,
+      "photo": "photos/seomyeon/e17.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit9",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 57,
+      "photo": "photos/seomyeon/e18.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
+      "to": "exit11",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 48,
+      "photo": "photos/seomyeon/e19.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit6",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 48,
+      "photo": "photos/seomyeon/e20.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit8",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 54,
+      "photo": "photos/seomyeon/e21.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit10",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 45,
+      "photo": "photos/seomyeon/e22.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit12",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 51,
+      "photo": "photos/seomyeon/e23.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit13",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 54,
+      "photo": "photos/seomyeon/e24.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_east_hall",
+      "to": "exit15",
+      "action": "up_stairs",
+      "stairs": true,
+      "seconds": 45,
+      "photo": "photos/seomyeon/e25.jpg",
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "name": {
+        "en": "Lotte Department Store & Lotte Hotel",
+        "zh-Hant": "樂天百貨・樂天飯店",
+        "ko": "롯데백화점·롯데호텔"
+      },
+      "aliases": [
+        "lotte",
+        "hotel",
+        "樂天"
+      ],
+      "exitNodeId": "exit7"
+    },
+    {
+      "name": {
+        "en": "Seomyeon Underground Shopping Center",
+        "zh-Hant": "西面地下街",
+        "ko": "서면지하상가"
+      },
+      "aliases": [
+        "underground",
+        "shopping",
+        "地下街"
+      ],
+      "exitNodeId": "exit15"
+    },
+    {
+      "name": {
+        "en": "Busanjin-gu Office",
+        "zh-Hant": "釜山鎮區廳",
+        "ko": "부산진구청"
+      },
+      "aliases": [
+        "district office",
+        "區廳"
+      ],
+      "exitNodeId": "exit11"
+    },
+    {
+      "name": {
+        "en": "Busanjin Police Station · Younggwang Books",
+        "zh-Hant": "釜山鎮警察署・永光圖書",
+        "ko": "부산진경찰서·영광도서"
+      },
+      "aliases": [
+        "police",
+        "bookstore",
+        "書店"
+      ],
+      "exitNodeId": "exit9"
+    },
+    {
+      "name": {
+        "en": "Seomyeon Post Office",
+        "zh-Hant": "西面郵局",
+        "ko": "서면우체국"
+      },
+      "aliases": [
+        "post office",
+        "郵局"
+      ],
+      "exitNodeId": "exit8"
+    },
+    {
+      "name": {
+        "en": "Seomyeon Market",
+        "zh-Hant": "西面市場",
+        "ko": "서면시장"
+      },
+      "aliases": [
+        "market",
+        "市場"
+      ],
+      "exitNodeId": "exit1"
+    },
+    {
+      "name": {
+        "en": "Bujeon Municipal Library",
+        "zh-Hant": "市立釜田圖書館",
+        "ko": "시립부전도서관"
+      },
+      "aliases": [
+        "library",
+        "圖書館"
+      ],
+      "exitNodeId": "exit2"
+    },
+    {
+      "name": {
+        "en": "Toward Children's Grand Park",
+        "zh-Hant": "往兒童大公園方向",
+        "ko": "어린이대공원 방면"
+      },
+      "aliases": [
+        "children's park",
+        "兒童大公園"
+      ],
+      "exitNodeId": "exit13"
+    },
+    {
+      "name": {
+        "en": "Toward Jeonpo-dong",
+        "zh-Hant": "往田浦洞方向",
+        "ko": "전포동 방면"
+      },
+      "aliases": [
+        "jeonpo",
+        "田浦"
+      ],
+      "exitNodeId": "exit6"
+    }
+  ]
+}

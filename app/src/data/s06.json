@@ -1,0 +1,130 @@
+{
+  "_note": "Campus AR/VPS demo: Dong-A Univ. Seunghak S06 6F corridor. Node positions are in the VPS map frame of map s06-v1 (metres, y-up, x along the corridor, origin on the floor at the start of the capture). Scale 3.2 m/unit is an estimate (camera height / ceiling / width), about +-10 %.",
+  "id": "s06",
+  "name": {
+    "en": "S06 corridor (campus demo)",
+    "zh-Hant": "S06 走廊（校園示範）",
+    "ko": "S06 복도 (교내 시연)"
+  },
+  "lines": [],
+  "vpsMapId": "s06-v1",
+  "nodes": [
+    {
+      "id": "s06_start",
+      "type": "platform",
+      "name": {
+        "en": "Corridor start (S06 6F)",
+        "zh-Hant": "走廊起點（S06 6樓）",
+        "ko": "복도 시작 (S06 6층)"
+      },
+      "pos": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "floor": 6
+    },
+    {
+      "id": "s06_15m",
+      "type": "junction",
+      "name": {
+        "en": "Corridor 15 m",
+        "zh-Hant": "走廊 15 公尺處",
+        "ko": "복도 15m 지점"
+      },
+      "pos": [
+        15.0,
+        0.0,
+        0.0
+      ],
+      "floor": 6,
+      "relocalize": true
+    },
+    {
+      "id": "s06_30m",
+      "type": "junction",
+      "name": {
+        "en": "Corridor 30 m",
+        "zh-Hant": "走廊 30 公尺處",
+        "ko": "복도 30m 지점"
+      },
+      "pos": [
+        30.0,
+        0.0,
+        0.0
+      ],
+      "floor": 6,
+      "relocalize": true
+    },
+    {
+      "id": "s06_45m",
+      "type": "junction",
+      "name": {
+        "en": "Corridor 45 m",
+        "zh-Hant": "走廊 45 公尺處",
+        "ko": "복도 45m 지점"
+      },
+      "pos": [
+        45.0,
+        0.0,
+        0.0
+      ],
+      "floor": 6,
+      "relocalize": true
+    },
+    {
+      "id": "s06_end",
+      "type": "exit",
+      "name": {
+        "en": "Corridor end (S06 6F)",
+        "zh-Hant": "走廊終點（S06 6樓）",
+        "ko": "복도 끝 (S06 6층)"
+      },
+      "pos": [
+        61.0,
+        0.0,
+        0.0
+      ],
+      "floor": 6
+    }
+  ],
+  "edges": [
+    {
+      "from": "s06_start",
+      "to": "s06_15m",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 12,
+      "photo": "photos/s06/e01.jpg",
+      "enabled": true
+    },
+    {
+      "from": "s06_15m",
+      "to": "s06_30m",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 12,
+      "photo": "photos/s06/e02.jpg",
+      "enabled": true
+    },
+    {
+      "from": "s06_30m",
+      "to": "s06_45m",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 12,
+      "photo": "photos/s06/e03.jpg",
+      "enabled": true
+    },
+    {
+      "from": "s06_45m",
+      "to": "s06_end",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 13,
+      "photo": "photos/s06/e04.jpg",
+      "enabled": true
+    }
+  ],
+  "destinations": []
+}

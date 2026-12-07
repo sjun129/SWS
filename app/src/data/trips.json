@@ -1,0 +1,142 @@
+{
+  "_note": "FICTIONAL placeholder. Ride minutes are rough guesses until checked against official timetables.",
+  "trips": [
+    {
+      "id": "gimhae_airport-seomyeon",
+      "originId": "gimhae_airport",
+      "origin": {
+        "en": "Gimhae Int'l Airport (light rail)",
+        "zh-Hant": "金海國際機場（輕軌）",
+        "ko": "김해공항 (경전철)"
+      },
+      "destinationStationId": "seomyeon",
+      "usesLightRail": true,
+      "legs": [
+        {
+          "kind": "ride",
+          "line": "BGL",
+          "from": {
+            "en": "Gimhae Int'l Airport",
+            "zh-Hant": "金海國際機場",
+            "ko": "공항"
+          },
+          "to": {
+            "en": "Sasang",
+            "zh-Hant": "沙上",
+            "ko": "사상"
+          },
+          "minutes": 12
+        },
+        {
+          "kind": "transfer",
+          "stationId": "sasang",
+          "fromNodeId": "bgl_platform",
+          "toNodeId": "l2_platform",
+          "minutes": 8,
+          "warnings": [
+            "transfer_outside_gates",
+            "single_ticket_no_transfer"
+          ]
+        },
+        {
+          "kind": "ride",
+          "line": "2",
+          "from": {
+            "en": "Sasang",
+            "zh-Hant": "沙上",
+            "ko": "사상"
+          },
+          "to": {
+            "en": "Seomyeon",
+            "zh-Hant": "西面",
+            "ko": "서면"
+          },
+          "minutes": 15,
+          "fromScode": "227",
+          "toScode": "219"
+        },
+        {
+          "kind": "exit",
+          "stationId": "seomyeon",
+          "fromNodeId": "l2_platform",
+          "exitNodeId": "exit7",
+          "minutes": 3
+        }
+      ]
+    },
+    {
+      "id": "sasang-seomyeon",
+      "originId": "sasang",
+      "origin": {
+        "en": "Sasang (Line 2)",
+        "zh-Hant": "沙上（2號線）",
+        "ko": "사상 (2호선)"
+      },
+      "destinationStationId": "seomyeon",
+      "usesLightRail": false,
+      "legs": [
+        {
+          "kind": "ride",
+          "line": "2",
+          "from": {
+            "en": "Sasang",
+            "zh-Hant": "沙上",
+            "ko": "사상"
+          },
+          "to": {
+            "en": "Seomyeon",
+            "zh-Hant": "西面",
+            "ko": "서면"
+          },
+          "minutes": 15,
+          "fromScode": "227",
+          "toScode": "219"
+        },
+        {
+          "kind": "exit",
+          "stationId": "seomyeon",
+          "fromNodeId": "l2_platform",
+          "exitNodeId": "exit7",
+          "minutes": 3
+        }
+      ]
+    },
+    {
+      "id": "busan_station-seomyeon",
+      "originId": "busan_station",
+      "origin": {
+        "en": "Busan Station (Line 1)",
+        "zh-Hant": "釜山站（1號線）",
+        "ko": "부산역 (1호선)"
+      },
+      "destinationStationId": "seomyeon",
+      "usesLightRail": false,
+      "legs": [
+        {
+          "kind": "ride",
+          "line": "1",
+          "from": {
+            "en": "Busan Station",
+            "zh-Hant": "釜山站",
+            "ko": "부산역"
+          },
+          "to": {
+            "en": "Seomyeon",
+            "zh-Hant": "西面",
+            "ko": "서면"
+          },
+          "minutes": 11,
+          "fromScode": "113",
+          "toScode": "119"
+        },
+        {
+          "kind": "exit",
+          "stationId": "seomyeon",
+          "fromNodeId": "l1_platform",
+          "exitNodeId": "exit7",
+          "minutes": 3
+        }
+      ]
+    }
+  ]
+}

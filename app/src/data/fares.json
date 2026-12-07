@@ -1,0 +1,177 @@
+{
+  "_note": "Fares checked against official sources on 2026-11-30 (see each option's source). Re-check before release; prices change.",
+  "version": "0.2.0",
+  "options": [
+    {
+      "id": "cash_machine",
+      "name": {
+        "en": "Ticket machine",
+        "zh-Hant": "售票機",
+        "ko": "승차권 발매기"
+      },
+      "requirements": {
+        "en": "Cash (won) or a credit card",
+        "zh-Hant": "韓元現金或信用卡",
+        "ko": "원화 현금이나 신용카드"
+      },
+      "howToPay": {
+        "en": "Pick your destination on the machine, pay, and scan the single-journey QR ticket at the gate.",
+        "zh-Hant": "在售票機選擇目的地並付款，再於閘門掃描單程 QR 車票。",
+        "ko": "발매기에서 목적지를 고르고 결제한 뒤, 1회용 QR 승차권을 개찰구에 찍으세요."
+      },
+      "validLines": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "transferAllowed": false,
+      "priceKrw": 1700,
+      "note": {
+        "en": "Zone 1 ₩1,700 · zone 2 ₩1,900. Cards accepted at machines; Line 1 (Dongmae–Dadaepo Beach) and Line 4 from December. No transfer to the light rail.",
+        "zh-Hant": "1 區 ₩1,700 · 2 區 ₩1,900。售票機可刷卡；1 號線（東梅–多大浦海水浴場）與 4 號線自 12 月起。無法轉乘輕軌。",
+        "ko": "1구간 1,700원 · 2구간 1,900원. 발매기에서 카드도 돼요(1호선 동매~다대포해수욕장, 4호선은 12월부터). 경전철로는 환승이 안 돼요."
+      },
+      "verified": true,
+      "source": "https://work.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010501 ; https://www.pennmike.com/news/articleView.html?idxno=130075",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "busan_metro_app",
+      "name": {
+        "en": "Busan Metro app (foreign card)",
+        "zh-Hant": "釜山地鐵 App（海外信用卡）",
+        "ko": "부산도시철도 앱 (해외 카드)"
+      },
+      "requirements": {
+        "en": "Smartphone with the app and an overseas credit card",
+        "zh-Hant": "安裝 App 的手機與海外信用卡",
+        "ko": "앱을 설치한 스마트폰과 해외 신용카드"
+      },
+      "howToPay": {
+        "en": "Buy a single or 1-day / 3-day QR ticket in the Busan Metro app (no sign-up needed) and scan it at the gate.",
+        "zh-Hant": "在釜山地鐵 App 購買單程或一日／三日 QR 車票（免註冊），於閘門掃描。",
+        "ko": "부산도시철도 앱에서 1회권이나 1일·3일권 QR 승차권을 사고(가입 없이 돼요) 개찰구에 찍으세요."
+      },
+      "validLines": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "transferAllowed": false,
+      "priceKrw": 1700,
+      "note": {
+        "en": "Single zone 1 ₩1,700 · zone 2 ₩1,900; 1-day pass ₩6,000, 3-day pass ₩13,000. Visa, Mastercard, JCB. Busan Metro lines 1–4 only — not valid on the light rail.",
+        "zh-Hant": "單程 1 區 ₩1,700 · 2 區 ₩1,900；一日券 ₩6,000、三日券 ₩13,000。可用 Visa、Mastercard、JCB。僅限釜山地鐵 1–4 號線，不可搭輕軌。",
+        "ko": "1회권 1구간 1,700원 · 2구간 1,900원, 1일권 6,000원, 3일권 13,000원. 비자·마스터·JCB 카드 가능. 부산 도시철도 1~4호선 전용이라 경전철에서는 못 써요."
+      },
+      "verified": true,
+      "source": "https://work.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010501 ; https://mobile.busan.com/view/busan/view.php?code=2025120112530584840",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "wechat_pay",
+      "name": {
+        "en": "WeChat Pay",
+        "zh-Hant": "微信支付",
+        "ko": "위챗페이"
+      },
+      "requirements": {
+        "en": "WeChat with WeChat Pay set up",
+        "zh-Hant": "已開通微信支付的微信",
+        "ko": "위챗페이를 설정한 위챗"
+      },
+      "howToPay": {
+        "en": "In WeChat, open the 'Visit Korea' mini-program → Busan Metro ticket, buy a QR ticket and scan it at the gate.",
+        "zh-Hant": "在微信開啟「訪韓」小程序 → 釜山地鐵購票，購買 QR 車票後於閘門掃描。",
+        "ko": "위챗의 '방한' 미니프로그램 → 부산도시철도 승차권 발권에서 QR 승차권을 사고 개찰구에 찍으세요."
+      },
+      "validLines": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "transferAllowed": false,
+      "priceKrw": 1700,
+      "note": {
+        "en": "Same fares as the QR ticket (zone 1 ₩1,700). Busan Metro lines 1–4 only — not valid on the light rail.",
+        "zh-Hant": "票價同 QR 車票（1 區 ₩1,700）。僅限釜山地鐵 1–4 號線，不可搭輕軌。",
+        "ko": "요금은 QR 승차권과 같아요(1구간 1,700원). 부산 도시철도 1~4호선 전용이라 경전철에서는 못 써요."
+      },
+      "verified": true,
+      "source": "https://work.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010501 ; https://www.newsis.com/view/NISX20250428_0003156941",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "visit_busan_pass",
+      "name": {
+        "en": "Visit Busan Pass",
+        "zh-Hant": "Visit Busan Pass 釜山通行證",
+        "ko": "비짓부산패스"
+      },
+      "requirements": {
+        "en": "Bought online or at sales points (foreign visitors only); top up the transit balance yourself",
+        "zh-Hant": "於線上或販售點購買（限外國旅客），交通餘額需自行儲值",
+        "ko": "온라인이나 판매처에서 사요(외국인 전용). 교통 잔액은 따로 충전해야 해요"
+      },
+      "howToPay": {
+        "en": "Tap the pass card at the gate when entering and leaving.",
+        "zh-Hant": "進出站時在閘門感應卡片。",
+        "ko": "들어갈 때와 나올 때 개찰구에 패스 카드를 찍으세요."
+      },
+      "validLines": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "transferAllowed": null,
+      "priceKrw": 55000,
+      "note": {
+        "en": "24h ₩55,000 · 48h ₩85,000 — covers ~30 attractions, not fares. Light-rail use not confirmed yet.",
+        "zh-Hant": "24 小時 ₩55,000 · 48 小時 ₩85,000 — 含約 30 個景點，不含車資。輕軌是否可用尚待確認。",
+        "ko": "24시간 55,000원 · 48시간 85,000원. 관광지 약 30곳 입장권이고 교통비는 포함되지 않아요. 경전철 사용 여부는 확인 중이에요."
+      },
+      "verified": false,
+      "source": "https://www.visitbusan.net/en/index.do?menuCd=DOM_000000303012007000 (price as listed in Oct 2026 guides; light-rail acceptance unconfirmed)",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "transit_card",
+      "name": {
+        "en": "Transit card (T-money, Cashbee)",
+        "zh-Hant": "交通卡（T-money、Cashbee）",
+        "ko": "교통카드 (티머니, 캐시비)"
+      },
+      "requirements": {
+        "en": "Card from a convenience store, topped up with cash",
+        "zh-Hant": "在便利商店購買並以現金儲值的卡片",
+        "ko": "편의점에서 사서 현금으로 충전한 카드"
+      },
+      "howToPay": {
+        "en": "Tap the card at the gate when entering and leaving, including at transfers.",
+        "zh-Hant": "進出站及轉乘時都要在閘門感應卡片。",
+        "ko": "들어갈 때와 나올 때, 환승할 때도 개찰구에 카드를 찍으세요."
+      },
+      "validLines": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "BGL"
+      ],
+      "transferAllowed": true,
+      "priceKrw": 1600,
+      "note": {
+        "en": "Zone 1 ₩1,600 · zone 2 ₩1,800 (metro and light rail). Light rail ↔ metro transfer is free within 30 min, up to 2 transfers; +₩200 if the trip reaches zone 2.",
+        "zh-Hant": "1 區 ₩1,600 · 2 區 ₩1,800（地鐵與輕軌相同）。輕軌與地鐵 30 分鐘內免費轉乘，最多 2 次；行程達 2 區加收 ₩200。",
+        "ko": "1구간 1,600원 · 2구간 1,800원(도시철도·경전철 같아요). 내린 뒤 30분 안에 경전철↔도시철도 환승이 무료예요(최대 2번). 2구간까지 가면 200원이 더 붙어요."
+      },
+      "verified": true,
+      "source": "https://work.humetro.busan.kr/homepage/default/page/subLocation.do?menu_no=1001010501 ; https://www.bglrt.com/00014/00161/00163.web ; https://www2.humetro.busan.kr/homepage/english/page/subLocation.do?menu_no=100101050301",
+      "checkedAt": "2026-11-30"
+    }
+  ]
+}
