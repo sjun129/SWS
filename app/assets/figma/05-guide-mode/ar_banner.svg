@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="301.00" height="82.00" viewBox="146.000 319.499 301.000 78.942" preserveAspectRatio="none" fill="none"><g transform="translate(146.000 319.499) scale(1.00000 1.00000)">
+<path id="p0_Vector" d="M283 0H18C8.05887 0 0 7.75837 0 17.3288V61.6136C0 71.184 8.05887 78.9424 18 78.9424H283C292.941 78.9424 301 71.184 301 61.6136V17.3288C301 7.75837 292.941 0 283 0Z" fill="url(#p0_paint0_linear_0_23)"/>
+<defs>
+<linearGradient id="p0_paint0_linear_0_23" x1="0" y1="0" x2="38.7431" y2="147.724" gradientUnits="userSpaceOnUse">
+<stop stop-color="#1D4ED8"/>
+<stop offset="0.55" stop-color="#2563EB"/>
+<stop offset="1" stop-color="#0EA5E9"/>
+</linearGradient>
+</defs>
+</g><g transform="translate(280.000 348.380) scale(1.00000 1.00000)">
+<path id="p1_Vector" d="M0 42.3593L10 0H24L34 42.3593H0Z" fill="white" fill-opacity="0.32"/>
+</g><g transform="translate(286.750 339.429) scale(1.00000 1.00000)">
+<path id="p2_Vector" d="M1.25006 12.8025L10.2501 1.25L19.2501 12.8025" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g><g transform="translate(162.000 332.980) scale(1.00000 1.00000)">
+<path id="p3_Vector" d="M83 0H11C4.92487 0 0 4.74123 0 10.5898C0 16.4384 4.92487 21.1797 11 21.1797H83C89.0751 21.1797 94 16.4384 94 10.5898C94 4.74123 89.0751 0 83 0Z" fill="white" fill-opacity="0.22"/>
+</g></svg>

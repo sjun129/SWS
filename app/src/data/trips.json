@@ -1,9 +1,10 @@
 {
-  "_note": "FICTIONAL placeholder. Ride minutes are rough guesses until checked against official timetables.",
+  "_note": "originGeo = approximate WGS84 of the origin station (OpenStreetMap, ~50 m; verify in the field survey), used to match searched or current locations to a supported origin. FICTIONAL placeholder. Ride minutes are rough guesses until checked against official timetables.",
   "trips": [
     {
       "id": "gimhae_airport-seomyeon",
       "originId": "gimhae_airport",
+      "originGeo": { "lat": 35.1731, "lon": 128.9476 },
       "origin": {
         "en": "Gimhae Int'l Airport (light rail)",
         "zh-Hant": "金海國際機場（輕軌）",
@@ -67,6 +68,7 @@
     {
       "id": "sasang-seomyeon",
       "originId": "sasang",
+      "originGeo": { "lat": 35.1623, "lon": 128.9858 },
       "origin": {
         "en": "Sasang (Line 2)",
         "zh-Hant": "沙上（2號線）",
@@ -104,6 +106,7 @@
     {
       "id": "busan_station-seomyeon",
       "originId": "busan_station",
+      "originGeo": { "lat": 35.115, "lon": 129.0422 },
       "origin": {
         "en": "Busan Station (Line 1)",
         "zh-Hant": "釜山站（1號線）",

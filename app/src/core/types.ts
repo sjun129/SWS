@@ -9,6 +9,11 @@ export type Vec3 = [number, number, number];
 /** Unit quaternion [x, y, z, w]. */
 export type Quat = [number, number, number, number];
 
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
 export interface Pose {
   position: Vec3;
   rotation: Quat;
@@ -19,6 +24,10 @@ export interface Station {
   name: Text;
   lines: string[]; // ["1", "2"]
   vpsMapId?: string; // only stations with a VPS map
+  /** WGS84 of the station-local frame origin (node pos [0,0,0]; x east, z south) for place search; VPS stations omit it. */
+  geo?: LatLon;
+  /** Geographic north as a VPS-map floor vector [x, z] (unit), for the AR compass once aligned. Estimate; see _note. */
+  mapNorth?: [number, number];
   nodes: Node[];
   edges: Edge[];
   destinations: Destination[];
@@ -71,7 +80,10 @@ export interface Edge {
 export interface Destination {
   name: Text;
   aliases: string[];
+  /** Fallback exit, used only when `geo` is missing; otherwise the exit nearest `geo` is used (see features/places). */
   exitNodeId: string;
+  /** Where the place is (WGS84), from scripts/kakao-geocode.ts. */
+  geo?: LatLon;
   /** Walk time from the exit; omitted until measured in the field survey. */
   walkMinutes?: number;
 }
@@ -98,6 +110,8 @@ export interface Trip {
   /** Start point id (FR-TRIP-03): "gimhae_airport" | "sasang" | "seomyeon". */
   originId: string;
   origin: Text;
+  /** Approximate location of the origin station, to match searched / current locations to it. */
+  originGeo?: LatLon;
   destinationStationId: string;
   legs: TripLeg[];
   /** Includes the Busan-Gimhae light rail (affects ticket advice, FR-TICKET-02). */

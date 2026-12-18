@@ -1,29 +1,71 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "./colors.ts";
+import { colors, f, s, space, v } from "./theme.ts";
 
-// Figma component "NavHeader" (7:62): back chevron, centered title, optional home button.
-export function NavHeader({ title, showHome = true }: { title: string; showHome?: boolean }) {
+/**
+ * BeGo_Screens header: back arrow (+ optional `right` slot), then a large left-aligned title under it (02–05, 10),
+ * or with `center` a 15pt title between back and `right` (06 photo guide). Offsets are measured from the status bar.
+ */
+export function NavHeader({
+  title,
+  subtitle,
+  right,
+  center = false,
+  back = true,
+  small = false,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  center?: boolean;
+  back?: boolean;
+  /** 22pt title (03, 04) instead of 25pt. */
+  small?: boolean;
+}) {
+  const backBtn = (
+    <Pressable onPress={() => router.back()} hitSlop={14} accessibilityRole="button" accessibilityLabel="Back">
+      <Image source={require("../../assets/figma/common/back.svg")} contentFit="fill" style={styles.back} />
+    </Pressable>
+  );
+
+  if (center)
+    return (
+      <View style={styles.centerRow}>
+        <View style={styles.side}>{backBtn}</View>
+        <Text style={styles.centerTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={[styles.side, styles.sideRight]}>{right}</View>
+      </View>
+    );
+
   return (
-    <View style={styles.row}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-        <Image source={require("../../assets/icons/chevron-left.svg")} style={styles.icon} />
-      </Pressable>
-      <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      {showHome ? (
-        <Pressable onPress={() => router.dismissTo("/")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Home">
-          <Image source={require("../../assets/icons/home-nav.svg")} style={styles.icon} />
-        </Pressable>
-      ) : (
-        <View style={styles.icon} />
+    <View style={[styles.wrap, !back && styles.noBack]}>
+      {back && (
+        <View style={styles.row}>
+          {backBtn}
+          {right}
+        </View>
       )}
+      <Text style={[small ? f(22, "bold") : f(25, "bold"), styles.title, { marginTop: back ? v(small ? 15.5 : 12.5) : 0 }]} accessibilityRole="header">
+        {title}
+      </Text>
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  icon: { width: 24, height: 24 },
-  title: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700", color: colors.text },
+  wrap: { paddingHorizontal: space.page, paddingTop: v(24) },
+  noBack: { paddingTop: v(16.4) },
+  row: { height: v(12), flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  back: { width: s(13.6), height: s(11.66) },
+  title: { color: colors.text },
+  subtitle: { ...f(12), color: colors.sub, marginTop: v(4) },
+  centerRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.page, paddingTop: v(15), height: v(15) + v(26) },
+  side: { width: s(63), justifyContent: "center" },
+  sideRight: { alignItems: "flex-end" },
+  centerTitle: { ...f(15, "bold"), flex: 1, textAlign: "center", color: colors.text },
 });

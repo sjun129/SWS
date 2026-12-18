@@ -1,102 +1,143 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useState, type ReactNode } from "react";
+import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { tx } from "../core/i18n/index.ts";
+import { findRoute } from "../core/route/astar.ts";
+import { stations } from "../data/index.ts";
+import { arParams, arTarget } from "../features/ar/handoff.ts";
 import { useLang } from "../state/lang.tsx";
 import { Button } from "../ui/Button.tsx";
-import { colors } from "../ui/colors.ts";
-import { lt, type LocalKey } from "../ui/strings.ts";
+import { NavHeader } from "../ui/NavHeader.tsx";
+import { Screen } from "../ui/Screen.tsx";
+import { lt, ltf } from "../ui/strings.ts";
+import { colors, f, radius, s, v } from "../ui/theme.ts";
 
-const REASONS: { icon: number; title: LocalKey; body: LocalKey }[] = [
-  { icon: require("../../assets/icons/map-primary.svg"), title: "permission.spot.title", body: "permission.spot.body" },
-  { icon: require("../../assets/icons/shield-primary.svg"), title: "permission.private.title", body: "permission.private.body" },
-  { icon: require("../../assets/icons/user-primary.svg"), title: "permission.anon.title", body: "permission.anon.body" },
-];
-
-// Figma 17:226. Explains camera use before the AR screen requests permissions itself (FR-LANG-04).
+// Figma BeGo_Screens "05_GUIDE_MODE" (254:10417): live AR vs photo steps, before the AR screen asks for the camera
+// itself (FR-LANG-04). Route params pass through to /ar or /guide. `preview=1` shows it even with the camera granted.
 export default function PermissionScreen() {
   const { lang } = useLang();
-  const params = useLocalSearchParams<{ station: string; from: string; to: string; noStairs?: string }>();
-  // Only explain before the first camera permission: if it's already granted, go straight to AR
+  const { preview, ...params } = useLocalSearchParams<{ station: string; from: string; to: string; noStairs?: string; preview?: string }>();
+  // Where "live AR" goes: the AR route for this trip (may be a map-aligned route, features/ar/handoff.ts), else photos.
+  const arRoute = () => {
+    const st = stations[params.station];
+    const ar = st ? arTarget(st, params.from, params.to, params.noStairs === "1") : null;
+    return ar ? { pathname: "/ar" as const, params: arParams(ar, params) } : { pathname: "/guide" as const, params };
+  };
+  const [mode, setMode] = useState<"ar" | "photo">("ar");
+  // Only ask before the first camera permission: if it's already granted, go straight to AR
   // (the user already chose AR). Render nothing while checking so this screen doesn't flash.
-  const [checking, setChecking] = useState(Platform.OS === "android");
+  const [checking, setChecking] = useState(Platform.OS === "android" && preview !== "1");
   useEffect(() => {
-    if (Platform.OS !== "android") return;
+    if (Platform.OS !== "android" || preview === "1") return;
     void PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.CAMERA).then((granted) => {
-      if (granted) router.replace({ pathname: "/ar", params });
+      if (granted) router.replace(arRoute());
       else setChecking(false);
     });
     // Runs once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (checking) return <View style={styles.safe} />;
+  if (checking) return <View style={styles.blank} />;
+
+  const station = stations[params.station];
+  const exit = station?.nodes.find((n) => n.id === params.to);
+  const place = station ? ltf(lang, "place.stationExit", { station: tx(station.name, lang), exit: exit ? tx(exit.name, lang) : "" }).trim() : "";
+  const photoCount = station ? (findRoute(station, params.from, params.to, { avoidStairs: params.noStairs === "1" })?.length ?? 0) : 0;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <ScrollView contentContainerStyle={styles.body} overScrollMode="never" bounces={false}>
-        <View style={styles.illustration}>
-          <View style={styles.circle} />
-          <Image source={require("../../assets/images/buddy_hold_camera.png")} style={styles.mascot} contentFit="contain" />
-          <View style={styles.cameraDot}>
-            <Image source={require("../../assets/icons/camera-white.svg")} style={styles.cameraIcon} />
+    <Screen
+      header={<NavHeader title={lt(lang, "mode.title")} subtitle={ltf(lang, "mode.sub", { place })} />}
+      footer={
+        <Button
+          title={lt(lang, mode === "ar" ? "mode.ar.start" : "mode.photo.start")}
+          onPress={() => router.replace(mode === "ar" ? arRoute() : { pathname: "/guide", params })}
+        />
+      }
+    >
+      <Option on={mode === "ar"} onPress={() => setMode("ar")} badge={lt(lang, "ticket.bestTag")} first>
+        <View style={styles.banner}>
+          <Image source={require("../../assets/figma/05-guide-mode/ar_banner.svg")} contentFit="fill" style={StyleSheet.absoluteFill} />
+          <Text style={styles.bannerTag}>LIVE AR VIEW</Text>
+        </View>
+        <Text style={[styles.title, { marginTop: v(12.5) }]}>{lt(lang, "mode.ar.title")}</Text>
+        <Text style={styles.body}>{lt(lang, "mode.ar.body")}</Text>
+      </Option>
+
+      <Option on={mode === "photo"} onPress={() => setMode("photo")} badge={lt(lang, "mode.photo.badge")} note={lt(lang, "mode.photo.note")}>
+        <View style={styles.photoRow}>
+          <Image source={require("../../assets/figma/05-guide-mode/photo_tile.svg")} contentFit="fill" style={styles.photoTile} />
+          <View style={styles.flex}>
+            <Text style={styles.title2}>{lt(lang, "mode.photo.title")}</Text>
+            <Text style={styles.body}>{ltf(lang, "mode.photo.body", { n: photoCount })}</Text>
           </View>
         </View>
-        <Text style={styles.title}>{lt(lang, "permission.heroTitle")}</Text>
-        <Text style={styles.lead}>{lt(lang, "permission.heroBody")}</Text>
-        <View style={styles.card}>
-          {REASONS.map((r) => (
-            <View key={r.title} style={styles.row}>
-              <View style={styles.rowDot}>
-                <Image source={r.icon} style={styles.rowIcon} />
-              </View>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{lt(lang, r.title)}</Text>
-                <Text style={styles.rowBody}>{lt(lang, r.body)}</Text>
-              </View>
-            </View>
-          ))}
+      </Option>
+    </Screen>
+  );
+}
+
+function Option({
+  on,
+  onPress,
+  badge,
+  note,
+  first,
+  children,
+}: {
+  on: boolean;
+  onPress: () => void;
+  badge: string;
+  note?: string;
+  first?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.card, first ? styles.cardFirst : styles.cardNext, on ? styles.cardOn : styles.cardOff]}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+    >
+      <View style={styles.cardTop}>
+        <View style={[styles.badge, first ? styles.badgeOn : styles.badgeOff]}>
+          <Text style={first ? styles.badgeTextOn : styles.badgeTextOff}>{badge}</Text>
         </View>
-      </ScrollView>
-      <View style={styles.footer}>
-        <Button title={lt(lang, "permission.allow")} onPress={() => router.replace({ pathname: "/ar", params })} />
-        <Button
-          title={lt(lang, "permission.usePhotoGuide")}
-          variant="secondary"
-          onPress={() => router.replace({ pathname: "/guide", params })}
+        <Image
+          source={on ? require("../../assets/figma/05-guide-mode/check_on.svg") : require("../../assets/figma/05-guide-mode/radio_off.svg")} contentFit="fill"
+          style={on ? styles.check : styles.radio}
         />
       </View>
-    </SafeAreaView>
+      {children}
+      {note ? <Text style={styles.note}>{`✓ ${note}`}</Text> : null}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.surface },
-  body: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: 18, paddingHorizontal: 20, paddingVertical: 8 },
-  illustration: { width: 240, height: 210 },
-  circle: { position: "absolute", left: 20, top: 4, width: 200, height: 200, borderRadius: 100, backgroundColor: colors.primarySoft },
-  mascot: { position: "absolute", left: 48, top: 14, width: 150, height: 180 },
-  cameraDot: {
-    position: "absolute",
-    left: 168,
-    top: 146,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: "0px 6px 20px rgba(43,64,140,0.25)",
-  },
-  cameraIcon: { width: 29.12, height: 29.12 },
-  title: { fontSize: 26, fontWeight: "900", color: colors.navy, textAlign: "center" },
-  lead: { fontSize: 15, lineHeight: 22, color: colors.sub, textAlign: "center" },
-  card: { alignSelf: "stretch", backgroundColor: colors.bg, borderRadius: 18, padding: 16, gap: 14 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rowDot: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  rowIcon: { width: 19.76, height: 19.76 },
-  rowText: { flex: 1, gap: 1 },
-  rowTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  rowBody: { fontSize: 13, color: colors.sub },
-  footer: { paddingHorizontal: 20, paddingVertical: 12, gap: 10 },
+  blank: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+
+  card: { borderRadius: s(28), backgroundColor: colors.surface, paddingHorizontal: s(22), paddingTop: v(19.25), paddingBottom: v(20) },
+  cardFirst: { marginTop: v(23.1) },
+  cardNext: { marginTop: v(17.3) },
+  cardOn: { borderWidth: 2, borderColor: colors.primary, boxShadow: "0px 4px 4px rgba(0,0,0,0.25)" },
+  cardOff: { borderWidth: 1, borderColor: colors.border },
+  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", height: v(23.1) },
+  badge: { height: v(23.1), borderRadius: radius.pill, paddingHorizontal: s(12.5), justifyContent: "center" },
+  badgeOn: { backgroundColor: colors.primary },
+  badgeOff: { backgroundColor: "#f1f5f9" },
+  badgeTextOn: { ...f(10.5, "bold"), color: colors.surface },
+  badgeTextOff: { ...f(10.5, "bold"), color: colors.body },
+  check: { width: s(22), height: s(22), marginRight: s(-1) },
+  radio: { width: s(23.5), height: s(23.6), marginRight: s(-1.7) },
+
+  banner: { width: s(301), height: s(82), marginTop: v(13.5) },
+  bannerTag: { ...f(10, "bold"), color: colors.surface, position: "absolute", left: s(29), top: v(18.3) },
+  title: { ...f(17, "bold"), color: colors.text },
+  title2: { ...f(16, "bold"), color: colors.text },
+  body: { ...f(12), color: colors.sub, marginTop: v(5.5) },
+
+  photoRow: { flexDirection: "row", alignItems: "center", gap: s(12), marginTop: v(13.5) },
+  photoTile: { width: s(44), height: s(44) },
+  note: { ...f(11.5, "bold"), color: colors.primary, marginTop: v(29) },
 });

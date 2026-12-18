@@ -1,6 +1,7 @@
 {
-  "_note": "Seomyeon station structure from Busan Transportation Corporation open data (facility map 2026-10-31 and universal-design key maps): floors B1 concourse / B2 Line 1 platform + Line 2 hall / B3 Line 2 platform, 14 exits (1-13, 15; no 14), exit-landmark pairs as printed on the official facility map. ESTIMATES to replace in the field survey (team D): node positions in station-local metres (x east, y up, z south, origin = OSM station node 35.157774,129.059259; exits and platform centres from OpenStreetMap 2026-12-06, halls/gates/elevators interpolated, NOT yet aligned to VPS map seomyeon-v1), edge seconds, ticket-gate positions and count, stairs vs escalator per exit (all exits marked as stairs until checked), which elevator reaches which exit. walkMinutes omitted on purpose (not measured). Photos are placeholder paths.",
+  "_note": "Seomyeon station structure from Busan Transportation Corporation open data (facility map 2026-10-31 and universal-design key maps): floors B1 concourse / B2 Line 1 platform + Line 2 hall / B3 Line 2 platform, 14 exits (1-13, 15; no 14), exit-landmark pairs as printed on the official facility map. ESTIMATES to replace in the field survey (team D): node positions in station-local metres (x east, y up, z south, origin = OSM station node 35.157774,129.059259; exits and platform centres from OpenStreetMap 2026-12-06, halls/gates/elevators interpolated, not in any VPS map frame, so this station has no vpsMapId: live AR runs from the platform on the map-aligned route seomyeon3b instead (src/features/ar/handoff.ts)), edge seconds, ticket-gate positions and count, stairs vs escalator per exit (all exits marked as stairs until checked), which elevator reaches which exit. walkMinutes omitted on purpose (not measured). Photos are placeholder paths.",
   "id": "seomyeon",
+  "geo": { "lat": 35.157774, "lon": 129.059259 },
   "name": {
     "en": "Seomyeon",
     "zh-Hant": "西面",
@@ -10,7 +11,6 @@
     "1",
     "2"
   ],
-  "vpsMapId": "seomyeon-v1",
   "nodes": [
     {
       "id": "l2_platform",
@@ -631,7 +631,8 @@
         "hotel",
         "樂天"
       ],
-      "exitNodeId": "exit7"
+      "exitNodeId": "exit7",
+      "geo": { "lat": 35.156790, "lon": 129.056416 }
     },
     {
       "name": {
@@ -644,7 +645,8 @@
         "shopping",
         "地下街"
       ],
-      "exitNodeId": "exit15"
+      "exitNodeId": "exit15",
+      "geo": { "lat": 35.157697, "lon": 129.059106 }
     },
     {
       "name": {
@@ -656,7 +658,8 @@
         "district office",
         "區廳"
       ],
-      "exitNodeId": "exit11"
+      "exitNodeId": "exit11",
+      "geo": { "lat": 35.162854, "lon": 129.053163 }
     },
     {
       "name": {
@@ -669,7 +672,8 @@
         "bookstore",
         "書店"
       ],
-      "exitNodeId": "exit9"
+      "exitNodeId": "exit9",
+      "geo": { "lat": 35.160236, "lon": 129.054377 }
     },
     {
       "name": {
@@ -681,7 +685,8 @@
         "post office",
         "郵局"
       ],
-      "exitNodeId": "exit8"
+      "exitNodeId": "exit8",
+      "geo": { "lat": 35.161622, "lon": 129.061378 }
     },
     {
       "name": {
@@ -693,7 +698,8 @@
         "market",
         "市場"
       ],
-      "exitNodeId": "exit1"
+      "exitNodeId": "exit1",
+      "geo": { "lat": 35.155627, "lon": 129.058141 }
     },
     {
       "name": {
@@ -705,7 +711,8 @@
         "library",
         "圖書館"
       ],
-      "exitNodeId": "exit2"
+      "exitNodeId": "exit2",
+      "geo": { "lat": 35.155892, "lon": 129.061834 }
     },
     {
       "name": {

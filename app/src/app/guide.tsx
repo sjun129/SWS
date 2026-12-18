@@ -1,183 +1,156 @@
 import { Image as SvgImage } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { findRoute } from "../core/route/astar.ts";
 import { stepSentence, t, tx } from "../core/i18n/index.ts";
 import type { Edge, EdgeAction } from "../core/types.ts";
 import { stations } from "../data/index.ts";
+import { arParams, arStartAt, arTarget } from "../features/ar/handoff.ts";
+import { useGuideProgress } from "../state/trip.tsx";
 import { useLang } from "../state/lang.tsx";
 import { Button } from "../ui/Button.tsx";
-import { colors } from "../ui/colors.ts";
 import { NavHeader } from "../ui/NavHeader.tsx";
 import { Screen } from "../ui/Screen.tsx";
-import { lt } from "../ui/strings.ts";
+import { lt, ltf } from "../ui/strings.ts";
+import { colors, f, radius, s, v } from "../ui/theme.ts";
 
-// The composited arrow points up; turns and descents rotate it. Other actions keep "ahead".
+// The arrow points up; turns and descents rotate it. Other actions keep "ahead".
 const ARROW_ROTATION: Partial<Record<EdgeAction, string>> = {
   turn_left: "-90deg",
   turn_right: "90deg",
   down_escalator: "180deg",
   down_stairs: "180deg",
 };
+// Shown until the station's step photos are bundled (data paths like "photos/seomyeon/e01.jpg" aren't loadable).
+const DESIGN_PHOTO = require("../../assets/figma/06-photo-guide/step_corridor.jpg");
 
-// Figma 18:125 "07 Photo guide".
+// Figma BeGo_Screens "06_PHOTO_GUIDE" (254:10680).
 export default function GuideScreen() {
   const { lang } = useLang();
   const params = useLocalSearchParams<{ station: string; from: string; to: string; noStairs?: string; step?: string }>();
   const station = stations[params.station];
   const avoidStairs = params.noStairs === "1";
-  const header = <NavHeader title={t(lang, "guide.photoMode")} />;
 
-  if (!station) return <ErrorScreen header={header} message="Unknown station" />;
+  const route = station && findRoute(station, params.from, params.to, { avoidStairs });
+  const normalRoute = station && avoidStairs && !route ? findRoute(station, params.from, params.to) : route;
+  const usedRoute = route ?? normalRoute;
+  const total = usedRoute?.length ?? 0;
+  const step = Math.min(Math.max(parseInt(params.step ?? "0", 10) || 0, 0), total);
+  useGuideProgress(usedRoute ? { ...params, step } : null);
 
-  const route = findRoute(station, params.from, params.to, { avoidStairs });
-  const normalRoute = avoidStairs ? findRoute(station, params.from, params.to) : route;
+  if (!station) return <ErrorScreen header={<NavHeader center title={t(lang, "guide.photoMode")} />} message="Unknown station" />;
 
-  if (!route && !normalRoute) return <ErrorScreen header={header} message="No route found" />;
-
-  const usedRoute = route ?? normalRoute!;
+  if (!usedRoute) return <ErrorScreen header={<NavHeader center title={t(lang, "guide.photoMode")} />} message="No route found" />;
   const fellBackFromNoStairs = !route && !!normalRoute;
-
-  const total = usedRoute.length;
-  const step = Math.min(Math.max(Number(params.step ?? 0), 0), total);
   const nodes = new Map(station.nodes.map((n) => [n.id, n]));
 
   function setStep(next: number) {
     router.setParams({ step: String(next) });
   }
 
-  const banner = fellBackFromNoStairs ? (
-    <Text style={styles.banner}>{lt(lang, "guide.noStairsUnavailable")}</Text>
-  ) : null;
+  // Live AR for this route (its own VPS map, or a map-aligned route for it: see features/ar/handoff.ts).
+  const ar = arTarget(station, params.from, params.to, avoidStairs);
+  const toAr = (from: string) =>
+    ar ? (
+      <Pressable
+        style={styles.arPill}
+        hitSlop={8}
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: "/ar", params: arParams({ ...ar, from: ar.station === station.id ? from : (arStartAt(station.id, from) ?? ar.from) }, params) })}
+      >
+        <Text style={styles.arPillText}>{lt(lang, "guide.switchAr")}</Text>
+      </Pressable>
+    ) : undefined;
+
+  const banner = fellBackFromNoStairs ? <Text style={styles.banner}>{lt(lang, "guide.noStairsUnavailable")}</Text> : null;
 
   if (step >= total) {
     const exitNode = nodes.get(params.to);
-    const currentNodeId = params.to;
     return (
-      <Screen header={header}>
+      <Screen header={<NavHeader center title={t(lang, "guide.photoMode")} right={toAr(params.to)} />}>
         {banner}
-        <Text style={styles.arrivedTitle}>
-          {t(lang, "guide.arrived", { exit: exitNode ? tx(exitNode.name, lang) : params.to })}
-        </Text>
-        {station.vpsMapId && (
-          <Button
-            title={t(lang, "guide.backToAr")}
-            variant="secondary"
-            onPress={() => router.push({ pathname: "/ar", params: { ...params, from: currentNodeId } })}
-          />
-        )}
+        <Text style={styles.arrivedTitle}>{t(lang, "guide.arrived", { exit: exitNode ? tx(exitNode.name, lang) : params.to })}</Text>
       </Screen>
     );
   }
 
   const edge = usedRoute[step];
   const toNode = nodes.get(edge.to);
-  const fromNode = nodes.get(params.from);
-  const destNode = nodes.get(params.to);
-  const showSafety = edge.stairs || edge.action === "up_escalator" || edge.action === "down_escalator";
-  const currentNodeId = edge.from;
+  const risky = edge.stairs || edge.action === "up_escalator" || edge.action === "down_escalator";
   const isLast = step === total - 1;
-  const koName = toNode?.name.ko;
+  const fromNode = nodes.get(edge.from);
+  const sub = fromNode && toNode ? `${tx(fromNode.name, lang)} → ${tx(toNode.name, lang)}` : "";
+  const eta = lt(lang, "ar.eta").replace("{min}", String(Math.max(1, Math.round(edge.seconds / 60))));
 
   function next() {
-    if (isLast) {
-      router.replace({ pathname: "/arrived", params: { station: params.station, from: params.from, to: params.to } });
-    } else setStep(step + 1);
+    if (isLast) router.replace({ pathname: "/arrived", params: { station: params.station, from: params.from, to: params.to } });
+    else setStep(step + 1);
   }
 
   return (
     <Screen
-      header={header}
+      header={
+        <>
+          <NavHeader center title={ltf(lang, "guide.headerStep", { step: step + 1, total })} right={toAr(edge.from)} />
+          <View style={styles.progress}>
+            {usedRoute.map((_, i) => (
+              <View key={i} style={[styles.bar, i <= step && styles.barDone]} />
+            ))}
+          </View>
+        </>
+      }
       footer={
         <View style={styles.footerRow}>
-          <View style={styles.footerButton}>
+          <View style={styles.prev}>
             <Button title={t(lang, "common.previous")} variant="secondary" disabled={step === 0} onPress={() => setStep(step - 1)} />
           </View>
-          <View style={styles.footerButton}>
-            <Button title={t(lang, "common.next")} chevron onPress={next} />
+          <View style={styles.flex}>
+            <Button title={isLast ? lt(lang, "ar.finish") : lt(lang, "guide.nextPoint")} onPress={next} />
           </View>
         </View>
       }
     >
       {banner}
-      <View style={styles.topRow}>
-        <View style={styles.topText}>
-          <Text style={styles.station}>
-            {tx(station.name, lang)}
-            {station.name.ko && lang !== "ko" ? ` (${station.name.ko})` : ""}
-          </Text>
-          {fromNode && destNode && (
-            <Text style={styles.routeTitle} numberOfLines={1}>
-              {`${tx(fromNode.name, lang)} → ${tx(destNode.name, lang)}`}
-            </Text>
-          )}
-        </View>
-        <Text style={styles.stepLabel}>{t(lang, "guide.step", { step: step + 1, total })}</Text>
-      </View>
-
-      <View style={styles.progress}>
-        {usedRoute.map((_, i) => (
-          <View key={i} style={[styles.bar, i <= step && styles.barDone]} />
-        ))}
-      </View>
-
       <View style={styles.photoBox}>
-        <StepPhoto key={edge.photo} photo={edge.photo} lang={lang} />
+        <StepPhoto key={edge.photo} photo={edge.photo} />
+        {toNode && (
+          <View style={styles.checkpoint}>
+            <View style={styles.yellowDot} />
+            <Text style={styles.checkpointText} numberOfLines={1}>
+              {`${lt(lang, "guide.checkpoint")} · ${tx(toNode.name, lang)}`}
+            </Text>
+          </View>
+        )}
         <SvgImage
-          source={require("../../assets/icons/composited-arrow.svg")}
+          source={require("../../assets/figma/06-photo-guide/arrow_btn.svg")} contentFit="fill"
           style={[styles.arrow, { transform: [{ rotate: ARROW_ROTATION[edge.action] ?? "0deg" }] }]}
         />
-        <View style={styles.counter}>
-          <Text style={styles.counterText}>{`${step + 1} / ${total}`}</Text>
-        </View>
       </View>
 
-      <View style={styles.sentenceBox}>
-        <Text style={styles.sentence}>{toNode ? stepSentence(lang, edge, toNode) : ""}</Text>
-        {toNode && koName && koName !== tx(toNode.name, lang) && <Text style={styles.sentenceKo}>{koName}</Text>}
-      </View>
-
-      {showSafety && (
-        <View style={styles.safety} accessibilityRole="alert">
-          <View style={styles.safetyDot}>
-            <SvgImage source={require("../../assets/icons/esc-navy.svg")} style={styles.safetyIcon} />
-          </View>
-          <Text style={styles.safetyText}>{t(lang, "safety.noScreen")}</Text>
+      <View style={styles.card}>
+        <View style={styles.stepTag}>
+          <Text style={styles.stepTagText}>{`STEP ${String(step + 1).padStart(2, "0")}`}</Text>
         </View>
-      )}
-
-      {station.vpsMapId && (
-        <Button
-          title={t(lang, "guide.backToAr")}
-          variant="soft"
-          onPress={() => router.push({ pathname: "/ar", params: { ...params, from: currentNodeId } })}
-        />
-      )}
+        <Text style={styles.sentence} numberOfLines={2}>
+          {toNode ? stepSentence(lang, edge, toNode) : ""}
+        </Text>
+        <Text style={styles.sub} numberOfLines={1}>
+          {sub}
+        </Text>
+        <Text style={risky ? styles.safety : styles.hint} numberOfLines={1} accessibilityRole={risky ? "alert" : undefined}>
+          {`● ${risky ? t(lang, "safety.noScreen") : eta}`}
+        </Text>
+      </View>
     </Screen>
   );
 }
 
-function StepPhoto({ photo, lang }: { photo: Edge["photo"]; lang: ReturnType<typeof useLang>["lang"] }) {
+function StepPhoto({ photo }: { photo: Edge["photo"] }) {
   const [failed, setFailed] = useState(false);
-
-  // Data paths like "photos/seomyeon/e01.jpg" aren't loadable URIs; Android shows a blank image without firing onError.
-  if (failed || !/^(https?|file|data):/.test(photo ?? "")) {
-    return (
-      <View style={styles.photoPlaceholder}>
-        <Text style={styles.placeholderText}>{lt(lang, "guide.placeholderPhoto")}</Text>
-      </View>
-    );
-  }
-
+  const loadable = !failed && /^(https?|file|data):/.test(photo ?? "");
   return (
-    <Image
-      source={{ uri: photo }}
-      style={StyleSheet.absoluteFill}
-      resizeMode="cover"
-      onError={() => setFailed(true)}
-      accessibilityIgnoresInvertColors
-    />
+    <SvgImage source={loadable ? { uri: photo } : DESIGN_PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => setFailed(true)} />
   );
 }
 
@@ -190,39 +163,54 @@ function ErrorScreen({ header, message }: { header: ReactNode; message: string }
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  topText: { flexShrink: 1 },
-  station: { fontSize: 13, fontWeight: "700", color: colors.teal },
-  routeTitle: { fontSize: 17, fontWeight: "700", color: colors.navy },
-  stepLabel: { fontSize: 13, fontWeight: "700", color: colors.sub },
-  progress: { flexDirection: "row", gap: 6 },
-  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  flex: { flex: 1 },
+  arPill: { width: s(63), height: v(25), borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  arPillText: { ...f(11, "bold"), color: colors.primary },
+  progress: { flexDirection: "row", gap: s(7), paddingHorizontal: s(24), marginTop: v(14.8) },
+  bar: { flex: 1, height: v(3.85), borderRadius: s(2), backgroundColor: colors.borderStrong },
   barDone: { backgroundColor: colors.primary },
-  photoBox: { height: 300, borderRadius: 22, overflow: "hidden", backgroundColor: colors.surface, alignItems: "center", justifyContent: "flex-end" },
-  photoPlaceholder: {
-    position: "absolute", top: 0, right: 0, bottom: 0, left: 0,
-    borderRadius: 22,
+
+  photoBox: {
+    height: v(439),
+    marginTop: v(17.3),
+    borderRadius: s(24),
+    overflow: "hidden",
     borderWidth: 1,
-    borderColor: colors.border,
-    // Top-aligned so the direction arrow (bottom of the photo box) doesn't cover the text.
+    borderColor: colors.text,
+    backgroundColor: colors.border,
     alignItems: "center",
-    justifyContent: "flex-start",
-    paddingTop: 20,
-    paddingHorizontal: 12,
+    justifyContent: "center",
   },
-  placeholderText: { color: colors.muted, fontSize: 13, textAlign: "center" },
-  arrow: { width: 120, height: 140, marginBottom: 30 },
-  counter: { position: "absolute", top: 14, right: 14, backgroundColor: colors.navy, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
-  counterText: { fontSize: 13, fontWeight: "700", color: colors.surface },
-  sentenceBox: { gap: 6, alignItems: "center" },
-  sentence: { fontSize: 21, lineHeight: 28, fontWeight: "700", color: colors.navy, textAlign: "center" },
-  sentenceKo: { fontSize: 14, color: colors.sub, textAlign: "center" },
-  safety: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff6d9", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
-  safetyDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#ffc531", alignItems: "center", justifyContent: "center" },
-  safetyIcon: { width: 15.6, height: 15.6 },
-  safetyText: { flex: 1, fontSize: 13, fontWeight: "500", color: colors.text },
-  banner: { fontSize: 14, color: colors.warn, textAlign: "center", backgroundColor: colors.warnSoft, padding: 10, borderRadius: 8 },
-  arrivedTitle: { fontSize: 24, fontWeight: "800", color: colors.teal, textAlign: "center", marginTop: 40 },
-  footerRow: { flexDirection: "row", gap: 10 },
-  footerButton: { flex: 1 },
+  checkpoint: {
+    position: "absolute",
+    top: v(19.25),
+    left: s(20),
+    maxWidth: "88%",
+    height: v(28.9),
+    flexDirection: "row",
+    alignItems: "center",
+    gap: s(7),
+    paddingLeft: s(13),
+    paddingRight: s(16),
+    borderRadius: radius.pill,
+    borderWidth: 0.8,
+    borderColor: "rgba(255,255,255,0.22)",
+    backgroundImage: "linear-gradient(to bottom, rgba(30,41,59,0.94), rgba(9,13,22,0.88))",
+  },
+  yellowDot: { width: s(8), height: s(8), borderRadius: s(4), backgroundColor: colors.yellow },
+  checkpointText: { ...f(11, "bold"), flexShrink: 1, color: colors.surface },
+  arrow: { width: s(54.5), height: s(54.6), marginTop: v(28) },
+
+  card: { minHeight: v(130.9), marginTop: v(15.4), borderRadius: s(24), backgroundColor: colors.surface, paddingHorizontal: s(20), paddingTop: v(17.3), paddingBottom: v(14) },
+  stepTag: { alignSelf: "flex-start", height: v(21.2), paddingHorizontal: s(9), borderRadius: radius.pill, backgroundColor: colors.primarySoft, justifyContent: "center" },
+  stepTagText: { ...f(10.5, "bold"), color: colors.primary },
+  sentence: { ...f(17, "bold"), color: colors.text, marginTop: v(8.7) },
+  sub: { ...f(12), color: colors.sub, marginTop: v(5.8) },
+  hint: { ...f(11, "bold"), color: colors.successText, marginTop: v(13.5) },
+  safety: { ...f(11, "bold"), color: colors.warn, marginTop: v(13.5) },
+
+  banner: { ...f(13), color: colors.warn, textAlign: "center", backgroundColor: colors.warnSoft, padding: s(10), borderRadius: s(8), marginTop: v(10) },
+  arrivedTitle: { ...f(24, "bold"), color: colors.successText, textAlign: "center", marginTop: v(40) },
+  footerRow: { flexDirection: "row", gap: s(12) },
+  prev: { width: s(104) },
 });

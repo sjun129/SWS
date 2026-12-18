@@ -1,327 +1,292 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { t, tx, type UiLang } from "../core/i18n/index.ts";
-import type { Station, Trip } from "../core/types.ts";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { t, tx } from "../core/i18n/index.ts";
 import { stations } from "../data/index.ts";
+import { exitFor } from "../features/places/match.ts";
+import { photoFor } from "../features/places/photos.ts";
+import type { RecentPlace } from "../features/places/recent.ts";
+import { PlaceResults } from "../features/places/PlaceResults.tsx";
+import { usePlaceSearch } from "../features/places/usePlaceSearch.tsx";
+import { recommendFares } from "../features/ticket/recommend.ts";
 import { useLang } from "../state/lang.tsx";
-import { useTrip } from "../state/trip.tsx";
-import { Button } from "../ui/Button.tsx";
-import { colors } from "../ui/colors.ts";
+import { useTrip, type ChosenDestination } from "../state/trip.tsx";
 import { Screen } from "../ui/Screen.tsx";
+import { SearchField } from "../ui/SearchField.tsx";
 import { TabBar } from "../ui/TabBar.tsx";
-import { lt } from "../ui/strings.ts";
+import { LANG_CODE, LANG_LABEL, lt, ltf, shortName } from "../ui/strings.ts";
+import { colors, f, radius, s, v } from "../ui/theme.ts";
 
-// Figma "01 Home" (16:2).
-const LANG_CHIP: Record<UiLang, string> = { en: "EN", ko: "한국어", "zh-Hant": "繁中", "zh-Hans": "简中", ja: "日本語" };
+// Figma BeGo_Screens "01_HOME" (252:10100). Offsets below are the frame's, measured from the status bar.
 
-const seomyeon = stations.seomyeon;
-const exitLegOf = (trip: Trip) => trip.legs.find((l) => l.kind === "exit");
+const krw = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-/** Same entry as trip.tsx "Guide me" on the exit leg: AR (via permission) when the station has a VPS map. */
-function guideToExit(trip: Trip, ar: boolean) {
-  const exitLeg = exitLegOf(trip);
-  if (exitLeg?.kind !== "exit") return;
-  const params = { station: exitLeg.stationId, from: exitLeg.fromNodeId, to: exitLeg.exitNodeId };
-  router.push({ pathname: ar && stations[exitLeg.stationId].vpsMapId ? "/permission" : "/guide", params });
-}
-
-const LINE_COLOR: Record<string, string> = { BGL: colors.lrt, "1": colors.line1, "2": colors.line2 };
-const lineLabel = (lang: UiLang, line: string) => (line === "BGL" ? lt(lang, "home.lightRail") : lt(lang, "journey.line").replace("{line}", line));
-
-/**
- * Props for a label whose line breaks are authored with "\n" in the string: each line stays on one line and
- * shrinks slightly instead of wrapping, because Android has no word-based break for Hangul (iOS: hangul-word).
- */
-const authoredLines = (label: string) =>
-  ({ numberOfLines: label.split("\n").length, adjustsFontSizeToFit: true, minimumFontScale: 0.75, lineBreakStrategyIOS: "hangul-word" }) as const;
-
-/** Korean original shown under a name (FR-LANG-03); omitted when the UI itself is Korean. */
-const koOriginal = (text: Station["name"], lang: UiLang) => (lang === "ko" ? undefined : tx(text, "ko"));
-
-const exitName = (trip: Trip, lang: UiLang) => {
-  const exitLeg = exitLegOf(trip);
-  const node = exitLeg?.kind === "exit" ? stations[exitLeg.stationId].nodes.find((n) => n.id === exitLeg.exitNodeId) : undefined;
-  return node ? tx(node.name, lang) : "";
-};
+const SEOMYEON_PHOTO = require("../../assets/figma/01-home/story_seomyeon.jpg");
 
 export default function IndexScreen() {
   const { lang } = useLang();
-  const { trip, trips, setOriginId } = useTrip();
-  const [picking, setPicking] = useState(false);
-  const transferWarning = trip.legs.some((l) => l.kind === "transfer" && l.warnings.includes("transfer_outside_gates"));
+  const { trip, destination, setDestination, chooseDestination, recent } = useTrip();
+  const [query, setQuery] = useState("");
+  const search = usePlaceSearch(query);
 
-  const header = (
-    <View style={styles.header}>
-      <View style={styles.brand}>
-        <Image source={require("../../assets/images/app_icon.png")} style={styles.logo} />
-        <Image
-          source={require("../../assets/images/wordmark.png")}
-          style={styles.wordmark}
-          contentFit="contain"
-          accessibilityRole="header"
-          accessibilityLabel={t(lang, "app.title")}
-        />
-      </View>
-      <Pressable
-        style={styles.langChip}
-        hitSlop={6}
-        accessibilityRole="button"
-        accessibilityLabel={t(lang, "lang.select")}
-        onPress={() => router.push("/settings")}
-      >
-        <Text style={styles.langChipText}>{LANG_CHIP[lang]}</Text>
-        <Image source={require("../../assets/icons/chevron-down-navy.svg")} style={styles.icon16} />
-      </Pressable>
-    </View>
-  );
+  const station = stations[trip.destinationStationId];
+  const exitLeg = trip.legs.find((l) => l.kind === "exit");
+  // Hero = the destination the user picked, else the one behind the trip's exit; guided to its nearest exit.
+  const fallback = station.destinations.find((d) => exitLeg?.kind === "exit" && d.exitNodeId === exitLeg.exitNodeId) ?? station.destinations[0];
+  const fallbackExit = fallback && exitFor(station, fallback);
+  const dest: ChosenDestination | null =
+    destination?.stationId === station.id
+      ? destination
+      : fallback && { name: tx(fallback.name, lang), stationId: station.id, exitNodeId: fallbackExit.exitNodeId, walkM: fallbackExit.distanceM };
+  const exitNo = dest?.exitNodeId.match(/\d+/)?.[0];
+  const openOriginSearch = () => router.push({ pathname: "/search", params: { mode: "origin" } });
+  // A recent place becomes the destination again (its exit was the nearest one when it was picked); a station opens
+  // its destinations to pick a place.
+  function pickRecent(r: RecentPlace) {
+    if (r.kind === "station" || !r.exitNodeId) {
+      setDestination(null);
+      return router.push("/destinations");
+    }
+    chooseDestination({ kind: r.kind, key: r.key, name: r.name, stationId: r.stationId, exitNodeId: r.exitNodeId, walkM: r.walkM });
+    router.push("/trip");
+  }
+  const minutes = trip.legs.reduce((sum, l) => sum + l.minutes, 0);
+  const transfers = trip.legs.filter((l) => l.kind === "transfer").length;
+  const price = recommendFares(trip)[0]?.priceKrw;
+  const origin = shortName(trip.origin, lang);
+  const meta = [ltf(lang, "home.fromOrigin", { origin }), ltf(lang, "route.transfers", { n: transfers }), price != null ? ltf(lang, "fare.krw", { price: krw(price) }) : null]
+    .filter(Boolean)
+    .join(" · ");
+  const stationName = ltf(lang, "station.name", { name: tx(station.name, lang) });
 
   return (
-    <Screen header={header} tabBar={<TabBar active="home" />}>
-      <View style={styles.body}>
-        <View style={styles.hero}>
-          <Image source={require("../../assets/images/busan.jpg")} style={styles.heroBg} contentFit="cover" />
-          <View style={styles.heroFade} />
-          <Image source={require("../../assets/images/buddy_wave.png")} style={styles.mascot} contentFit="contain" />
-          <Text style={styles.headline} {...authoredLines(lt(lang, "home.headline"))}>
-            {lt(lang, "home.headline")}
-          </Text>
-          <Text style={styles.heroSub}>{lt(lang, "home.sub")}</Text>
-        </View>
-
-        <View style={[styles.card, styles.fromTo]}>
-          <View style={styles.row12}>
-            <View style={styles.places}>
-              <Pressable onPress={() => setPicking((p) => !p)} accessibilityRole="button" accessibilityState={{ expanded: picking }}>
-                <Place dot={colors.primary} label={lt(lang, "home.from")} value={tx(trip.origin, lang)} />
-              </Pressable>
-              {picking &&
-                trips.map((o) => (
-                  <Pressable
-                    key={o.id}
-                    style={({ pressed }) => [styles.originRow, o.id === trip.id && styles.originRowOn, pressed && styles.pressed]}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: o.id === trip.id }}
-                    onPress={() => {
-                      setOriginId(o.originId);
-                      setPicking(false);
-                    }}
-                  >
-                    <Text style={[styles.originText, o.id === trip.id && styles.originTextOn]}>{tx(o.origin, lang)}</Text>
-                  </Pressable>
-                ))}
-              <View style={styles.divider} />
-              <Place
-                dot={colors.teal}
-                label={lt(lang, "home.to")}
-                value={lang === "ko" ? tx(seomyeon.name, lang) : `${tx(seomyeon.name, lang)} (${tx(seomyeon.name, "ko")})`}
-              />
-            </View>
-          </View>
-          <Button title={lt(lang, "home.planJourney")} chevron onPress={() => router.push("/destinations")} />
-        </View>
-
-        <Pressable style={({ pressed }) => [styles.card, styles.route, pressed && styles.pressed]} onPress={() => router.push("/trip")}>
-          <View style={styles.stepper}>
-            {trip.legs.flatMap((leg, i) => {
-              if (leg.kind === "ride") return [<Stop key={i} color={LINE_COLOR[leg.line] ?? colors.primary} label={lineLabel(lang, leg.line)} />, <View key={`t${i}`} style={styles.track} />];
-              if (leg.kind === "transfer") {
-                const st = stations[leg.stationId];
-                return [<Stop key={i} color={colors.teal} label={tx(st.name, lang)} ko={koOriginal(st.name, lang)} />, <View key={`t${i}`} style={styles.track} />];
-              }
-              return [<Stop key={i} color={colors.primary} label={tx(stations[leg.stationId].name, lang)} ko={koOriginal(stations[leg.stationId].name, lang)} pin />];
-            })}
-          </View>
-          {transferWarning && (
-            <View style={styles.warning}>
-              <Image source={require("../../assets/icons/alert-warn.svg")} style={styles.icon18} />
-              <Text style={styles.warningText}>{lt(lang, "home.transferOutside")}</Text>
-            </View>
-          )}
+    <Screen background={colors.surface} tabBar={<TabBar active="home" />}>
+      <View style={styles.topRow}>
+        <Text style={styles.brand} accessibilityRole="header" accessibilityLabel={t(lang, "app.title")}>
+          BeGo<Text style={{ color: colors.primary }}>.</Text>
+        </Text>
+        <Pressable style={styles.langChip} hitSlop={8} accessibilityRole="button" accessibilityLabel={t(lang, "lang.select")} onPress={() => router.push("/settings")}>
+          <Image source={require("../../assets/figma/01-home/globe.svg")} contentFit="fill" style={styles.globe} />
+          <Text style={styles.langChipText}>{`${LANG_CODE[lang]} · ${LANG_LABEL[lang]}`}</Text>
         </Pressable>
-
-        <View style={styles.row12}>
-          <QuickLink
-            icon={require("../../assets/images/icon3d_ticket.png")}
-            label={lt(lang, "home.ticketGuide")}
-            onPress={() => router.push("/ticket")}
-          />
-          <QuickLink
-            icon={require("../../assets/images/icon3d_navigation.png")}
-            label={lt(lang, "home.stationGuide")}
-            onPress={() => guideToExit(trip, false)}
-          />
-        </View>
-
-        <Pressable style={({ pressed }) => [styles.card, styles.navCard, pressed && styles.pressed]} onPress={() => guideToExit(trip, true)}>
-          <Image source={require("../../assets/images/photo_ar_gates.jpg")} style={styles.navPhoto} contentFit="cover" />
-          <View style={styles.navFade} />
-          <View style={styles.navBadge}>
-            <Text style={styles.navBadgeText}>↑ {exitName(trip, lang)}</Text>
-          </View>
-          <Text style={styles.navTitle} {...authoredLines(lt(lang, "home.navigateInside"))}>
-            {lt(lang, "home.navigateInside")}
-          </Text>
-          <Text style={styles.navSub}>{lt(lang, "home.navigateSub")}</Text>
-        </Pressable>
-
-        {/* Not in the Figma screen; kept so the videos and the team demo stay reachable. */}
-        <View style={styles.extras}>
-          <Button title={t(lang, "video.v1")} variant="soft" onPress={() => router.push("/video/v1")} />
-          <Button title={t(lang, "video.v2")} variant="soft" onPress={() => router.push("/video/v2")} />
-          {/* Team demo entry (not localized on purpose): real VPS + AR on the S06 6F campus corridor. */}
-          <Button
-            title="Campus AR demo (S06 6F corridor)"
-            variant="secondary"
-            onPress={() => router.push({ pathname: "/permission", params: { station: "s06", from: "s06_start", to: "s06_end" } })}
-          />
-        </View>
       </View>
+
+      <Text style={styles.headline}>{lt(lang, "home.headline")}</Text>
+      <Text style={styles.sub} numberOfLines={1}>
+        {ltf(lang, "home.sub", { origin })}
+      </Text>
+
+      {/* Change start · recent picks (newest first; Seomyeon on first run) · type a place. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories}>
+        <Story label={lt(lang, "home.changeOrigin")} onPress={openOriginSearch}>
+          <View style={styles.ring0}>
+            <Image source={require("../../assets/figma/01-home/swap.svg")} contentFit="fill" style={styles.swap} />
+          </View>
+        </Story>
+        {recent.length ? (
+          recent.map((r) => {
+            const on = r.kind === "station" ? !destination : destination?.key === r.key;
+            const photo = r.kind === "station" ? (r.stationId === "seomyeon" ? SEOMYEON_PHOTO : undefined) : photoFor([r.name]);
+            return (
+              <Story key={r.key} label={r.name} on={on} onPress={() => pickRecent(r)}>
+                <View style={on ? styles.ringSel : styles.ring}>
+                  {photo ? (
+                    <Image source={photo} style={styles.storyPhoto} contentFit="cover" />
+                  ) : (
+                    <View style={[styles.storyPhoto, styles.storyTile]}>
+                      <Text style={styles.storyTileText}>{Array.from(r.name.replace(/\s/g, ""))[0] ?? "·"}</Text>
+                    </View>
+                  )}
+                </View>
+              </Story>
+            );
+          })
+        ) : (
+          <Story label={stationName} on={!destination} onPress={() => router.push("/destinations")}>
+            <View style={!destination ? styles.ringSel : styles.ring}>
+              <Image source={SEOMYEON_PHOTO} style={styles.storyPhoto} contentFit="cover" />
+            </View>
+          </Story>
+        )}
+        <Story label={lt(lang, "home.typePlace")} onPress={() => router.push({ pathname: "/search", params: { mode: "dest" } })}>
+          <View style={styles.ring0}>
+            <Image source={require("../../assets/figma/01-home/search.svg")} contentFit="fill" style={styles.storySearch} />
+          </View>
+        </Story>
+      </ScrollView>
+
+      {search.view}
+      <View style={styles.search}>
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder={lt(lang, "home.search")}
+          chip={origin}
+          chipLabel={lt(lang, "search.originTitle")}
+          onChipPress={openOriginSearch}
+        />
+      </View>
+
+      {query.trim() ? <PlaceResults query={query} places={search.places} state={search.state} mode="dest" /> : null}
+
+      {dest && !query.trim() && (
+        <Pressable
+          style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
+          onPress={() => {
+            setDestination(dest);
+            router.push("/trip");
+          }}
+          accessibilityRole="button"
+        >
+          <Image source={require("../../assets/figma/01-home/hero_seomyeon_skyline.jpg")} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View style={styles.heroFade} />
+          <View style={styles.badge}>
+            <View style={styles.liveDot} />
+            <Text style={styles.badgeText} numberOfLines={1}>{`EXIT ${exitNo?.padStart(2, "0") ?? "–"} · ${stationName}`}</Text>
+          </View>
+          <Text style={styles.heroMeta} numberOfLines={1}>
+            {meta}
+          </Text>
+          <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            {dest.name}
+          </Text>
+          <View style={styles.heroBtn}>
+            <Text style={styles.heroBtnText} numberOfLines={1}>
+              {ltf(lang, "home.startRoute", { minutes })}
+            </Text>
+            <Image source={require("../../assets/figma/01-home/hero_arrow_btn.svg")} contentFit="fill" style={styles.heroArrow} />
+          </View>
+        </Pressable>
+      )}
     </Screen>
   );
 }
 
-function Place({ dot, label, value }: { dot: string; label: string; value: string }) {
+function Story({
+  label,
+  on,
+  disabled,
+  hint,
+  onPress,
+  children,
+}: {
+  label: string;
+  on?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  onPress?: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={styles.place}>
-      <View style={[styles.dot32, { backgroundColor: dot }]}>
-        <Image source={require("../../assets/icons/pin-white.svg")} style={{ width: 16.64, height: 16.64 }} />
-      </View>
-      <View style={styles.placeText}>
-        <Text style={styles.placeLabel}>{label}</Text>
-        <Text style={styles.placeValue} numberOfLines={2}>{value}</Text>
-      </View>
-    </View>
-  );
-}
-
-function Stop({ color, label, ko, pin }: { color: string; label: string; ko?: string; pin?: boolean }) {
-  return (
-    <View style={styles.stop}>
-      <View style={[styles.dot36, { backgroundColor: color }]}>
-        <Image
-          source={pin ? require("../../assets/icons/pin-white.svg") : require("../../assets/icons/train-white.svg")}
-          style={{ width: 18.72, height: 18.72 }}
-        />
-      </View>
-      <Text style={styles.stopLabel}>{label}</Text>
-      {ko ? <Text style={styles.stopKo}>({ko})</Text> : null}
-    </View>
-  );
-}
-
-function QuickLink({ icon, label, onPress }: { icon: number; label: string; onPress: () => void }) {
-  return (
-    <Pressable style={({ pressed }) => [styles.card, styles.quick, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button">
-      {/* Figma v2: 3D icon (40px) instead of a line icon in a coloured dot. */}
-      <Image source={icon} style={styles.icon3d} />
-      <Text style={styles.quickText} numberOfLines={2}>
+    <Pressable
+      style={styles.story}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityHint={hint}
+      accessibilityState={{ selected: on, disabled }}
+    >
+      <View style={styles.ringBox}>{children}</View>
+      <Text style={[styles.storyLabel, on && styles.storyLabelOn]} numberOfLines={1}>
         {label}
       </Text>
-      <Image source={require("../../assets/icons/chevron-right-sub.svg")} style={styles.icon20} />
     </Pressable>
   );
 }
 
-const shadow = "0px 6px 20px 0px rgba(43,64,140,0.08)";
-
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 8 },
-  brand: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
-  // Figma v2: app icon 38px + wordmark 26px tall (source 499x160).
-  logo: { width: 38, height: 38 },
-  wordmark: { width: 81, height: 26 },
+  pressed: { opacity: 0.92 },
+
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: v(13) },
+  brand: { ...f(22, "bold"), color: colors.text },
   langChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    minHeight: 38,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    boxShadow: shadow,
+    width: s(88),
+    height: v(28.9),
+    paddingLeft: s(8.9),
+    gap: s(5),
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  langChipText: { fontSize: 15, fontWeight: "700", color: colors.navy },
-  icon16: { width: 16, height: 16 },
-  icon18: { width: 18, height: 18 },
-  icon20: { width: 20, height: 20 },
+  globe: { width: s(12.2), height: s(12.2) },
+  langChipText: { ...f(11, "bold"), color: colors.text },
 
-  // Screen pads 16 / gaps 16; the design uses 20 / 14.
-  body: { marginHorizontal: 4, marginTop: -8, gap: 14 },
+  headline: { ...f(26, "bold"), color: colors.text, marginTop: v(9) },
+  sub: { ...f(12), color: colors.sub, marginTop: v(3.9) },
 
-  hero: { height: 170, marginHorizontal: -20, paddingHorizontal: 20 },
-  heroBg: { position: "absolute", top: 0, left: 0, right: 0, height: 184 },
-  heroFade: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 184,
-    backgroundImage:
-      "linear-gradient(to right, rgba(243,246,253,0.92) 0%, rgba(243,246,253,0.55) 45%, rgba(243,246,253,0) 70%)",
-  },
-  mascot: { position: "absolute", right: 26, top: 38, width: 128, height: 128 },
-  // marginRight keeps the headline clear of the mascot (right 26 + width 128 - hero padding 20).
-  headline: { marginTop: 22, marginRight: 134, fontSize: 32, lineHeight: 38, fontWeight: "900", color: colors.navy },
-  // Follows the headline (any line count) instead of a fixed top, so the two stay together.
-  heroSub: { marginTop: 8, marginRight: 134, fontSize: 15, lineHeight: 21, color: colors.sub },
-
-  card: { backgroundColor: colors.surface, borderRadius: 20, boxShadow: shadow },
-  pressed: { opacity: 0.8 },
-  fromTo: { padding: 18, gap: 16 },
-  row12: { flexDirection: "row", alignItems: "center", gap: 12 },
-  places: { flex: 1, gap: 12 },
-  place: { flexDirection: "row", alignItems: "center", gap: 14 },
-  placeText: { flexShrink: 1, gap: 2 },
-  placeLabel: { fontSize: 13, color: colors.muted },
-  placeValue: { fontSize: 17, fontWeight: "500", color: colors.text },
-  divider: { height: 1, backgroundColor: colors.border },
-  dot32: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  dot36: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  originRow: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, marginLeft: 44, borderRadius: 12 },
-  originRowOn: { backgroundColor: colors.primarySoft },
-  originText: { fontSize: 15, color: colors.text },
-  originTextOn: { fontWeight: "700", color: colors.primary },
-
-  route: { padding: 18, gap: 14 },
-  stepper: { flexDirection: "row", alignItems: "flex-start" },
-  stop: { alignItems: "center", gap: 6 },
-  stopLabel: { fontSize: 13, fontWeight: "700", color: colors.text, textAlign: "center" },
-  stopKo: { fontSize: 11, color: colors.sub, textAlign: "center", marginTop: -4 },
-  track: { flex: 1, height: 3, borderRadius: 2, marginTop: 17, backgroundColor: colors.border },
-  warning: {
-    flexDirection: "row",
+  stories: { flexDirection: "row", marginTop: v(17.5), marginLeft: s(-10) },
+  story: { width: s(68), alignItems: "center" },
+  ringBox: { width: s(51), height: s(51), alignItems: "center", justifyContent: "center" },
+  ring0: {
+    width: s(48),
+    height: s(48),
+    borderRadius: s(24),
+    borderWidth: 1.2,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.bg,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: colors.warnSoft,
   },
-  warningText: { fontSize: 15, fontWeight: "700", color: colors.warn },
+  swap: { width: s(11.4), height: s(13.5) },
+  ringSel: { width: s(51), height: s(51), borderRadius: s(25.5), borderWidth: 2, borderColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  ring: { width: s(50), height: s(50), borderRadius: s(25), borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  storyPhoto: { width: s(43), height: s(43), borderRadius: s(21.5) },
+  storyTile: { backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  storyTileText: { ...f(16, "bold"), color: colors.primary },
+  storySearch: { width: s(14.5), height: s(14.6) },
+  storyLabel: { ...f(10), color: colors.body, marginTop: v(1.5) },
+  storyLabelOn: { fontFamily: f(10, "bold").fontFamily, color: colors.text },
 
-  // Tighter than Figma's 390pt frame so "Station guide" doesn't break mid-word on 360dp phones.
-  quick: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 16 },
-  icon3d: { width: 40, height: 40 },
-  quickText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: "700", color: colors.text },
 
-  navCard: { height: 120, overflow: "hidden", padding: 18, justifyContent: "space-between" },
-  navPhoto: { position: "absolute", top: 0, right: 0, bottom: 0, width: 190 },
-  navFade: {
+  search: { marginTop: v(15.4) },
+
+  hero: { height: v(423.6), marginTop: v(17.3), borderRadius: s(30), overflow: "hidden", backgroundColor: colors.text },
+  heroFade: {
     position: "absolute",
-    top: 0,
+    left: 0,
+    right: 0,
     bottom: 0,
-    right: 70,
-    width: 120,
-    backgroundImage: "linear-gradient(to right, #ffffff, rgba(255,255,255,0))",
+    height: v(231),
+    backgroundImage: "linear-gradient(to bottom, rgba(9,13,22,0) 0%, rgba(9,13,22,0.15) 37%, rgba(9,13,22,0.92) 100%)",
   },
-  navBadge: { position: "absolute", top: 12, right: 12, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.primary },
-  navBadgeText: { fontSize: 13, fontWeight: "700", color: colors.surface },
-  navTitle: { fontSize: 19, lineHeight: 24, fontWeight: "700", color: colors.navy },
-  navSub: { fontSize: 12, color: colors.sub },
-
-  extras: { gap: 10, marginTop: 6 },
+  badge: {
+    position: "absolute",
+    left: s(18),
+    top: v(17.3),
+    height: v(27),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: s(11.5),
+    paddingRight: s(14),
+    gap: s(6.5),
+    borderRadius: radius.pill,
+    backgroundColor: "rgba(15,23,42,0.42)",
+    borderWidth: 0.8,
+    borderColor: "rgba(255,255,255,0.28)",
+  },
+  liveDot: { width: s(7), height: s(7), borderRadius: s(3.5), backgroundColor: colors.sky },
+  badgeText: { ...f(11, "bold"), color: colors.surface },
+  heroMeta: { ...f(11.5, "bold"), color: colors.skySoft, position: "absolute", left: s(20), right: s(20), top: v(304.7) },
+  heroTitle: { ...f(21, "bold"), color: colors.surface, position: "absolute", left: s(20), right: s(20), top: v(322.5) },
+  heroBtn: {
+    position: "absolute",
+    left: s(18),
+    right: s(18),
+    top: v(360),
+    height: v(46.2),
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: s(24),
+    paddingRight: s(12),
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.45)",
+    backgroundImage: "linear-gradient(to right, rgba(255,255,255,0.14), rgba(255,255,255,0.28))",
+  },
+  heroBtnText: { ...f(14, "medium"), flex: 1, color: colors.surface },
+  heroArrow: { width: s(28), height: s(28) },
 });

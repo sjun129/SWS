@@ -5,20 +5,23 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { t } from "../core/i18n/index.ts";
+import { resumeStep } from "../features/ar/handoff.ts";
 import { useLang } from "../state/lang.tsx";
 import { Button } from "../ui/Button.tsx";
-import { colors } from "../ui/colors.ts";
+import { colors } from "../ui/theme.ts";
 import { NavHeader } from "../ui/NavHeader.tsx";
 import { Screen } from "../ui/Screen.tsx";
 import { lt } from "../ui/strings.ts";
 
 export default function ArUnavailable() {
   const { lang } = useLang();
-  const params = useLocalSearchParams<{ station: string; from: string; to: string; noStairs?: string }>();
+  const params = useLocalSearchParams<{ station: string; from: string; to: string; noStairs?: string; resume?: string }>();
+  const photo = params.resume ? JSON.parse(params.resume) as { station: string; from: string; to: string; noStairs?: string } : null;
+  const photoParams = photo ? { ...photo, step: String(resumeStep(photo, params.from)) } : params;
   return (
     <Screen
       header={<NavHeader title="AR" />}
-      footer={<Button title={t(lang, "guide.photoMode")} chevron onPress={() => router.replace({ pathname: "/guide", params })} />}
+      footer={<Button title={t(lang, "guide.photoMode")} onPress={() => router.replace({ pathname: "/guide", params: photoParams })} />}
     >
       <View style={styles.card}>
         <Image source={require("../../assets/images/buddy_map.png")} style={styles.mascot} contentFit="contain" />
@@ -32,6 +35,6 @@ export default function ArUnavailable() {
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 28, paddingTop: 24, paddingBottom: 24, paddingHorizontal: 20, gap: 14, alignItems: "center", marginTop: 24 },
   mascot: { width: 130, height: 150 },
-  title: { fontSize: 21, lineHeight: 28, fontWeight: "700", color: colors.navy, textAlign: "center" },
+  title: { fontSize: 21, lineHeight: 28, fontWeight: "700", color: colors.text, textAlign: "center" },
   body: { fontSize: 14, lineHeight: 21, color: colors.sub, textAlign: "center" },
 });

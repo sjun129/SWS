@@ -19,3 +19,6 @@ expo-go-qr.png
 # secrets
 .env*
 !.env.example
+
+# capture archives (kept on D: and the VPS server)
+*.zip

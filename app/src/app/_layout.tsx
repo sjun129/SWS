@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { colors } from "../ui/colors.ts";
+import { colors } from "../ui/theme.ts";
 import { LangProvider } from "../state/lang.tsx";
 import { TripProvider } from "../state/trip.tsx";
 

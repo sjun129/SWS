@@ -68,3 +68,27 @@ test("rejects a fix that jumps far from the predicted position (repeated-structu
   expect(r.state.consecutiveFailures).toBe(1);
   expect(nextVpsState(aligned, near, [1, 0, 0], DEFAULT_VPS_POLICY, [0, 0, 0]).accepted).toBe(true);
 });
+
+test("a jump is ignored once, and accepted only when the next fix agrees with it", () => {
+  const at = (x: number, z = 0): LocalizeResult => ({ ...ok, pose: { position: [x, 0, z], rotation: [0, 0, 0, 1] } });
+  const aligned = nextVpsState(initialVpsState(), ok, [0, 0, 0]).state;
+  const cfg = DEFAULT_VPS_POLICY;
+
+  // Line 1 platform case: the alignment came from a fix ~10 m off; the next two (correct) fixes agree -> realign.
+  const first = nextVpsState(aligned, at(10), [0, 0, 0], cfg, [0, 0, 0]);
+  expect(first.accepted).toBe(false);
+  expect(first.state.pendingJump).toEqual([10, 0, 0]);
+  const second = nextVpsState(first.state, at(11, 1), [0, 0, 0], cfg, [0, 0, 0]);
+  expect(second.accepted).toBe(true);
+  expect(second.state).toMatchObject({ consecutiveFailures: 0, pendingJump: null });
+
+  // Scattered bad fixes (stairs, repeated structure) never agree, so the line never jumps.
+  const a = nextVpsState(aligned, at(10), [0, 0, 0], cfg, [0, 0, 0]);
+  const b = nextVpsState(a.state, at(-12), [0, 0, 0], cfg, [0, 0, 0]);
+  expect(b.accepted).toBe(false);
+  expect(b.state.pendingJump).toEqual([-12, 0, 0]);
+  // A normal (non-jump) failure in between clears the pending jump.
+  const c = nextVpsState(a.state, { success: false, reason: "low_inliers" }, [0, 0, 0], cfg, [0, 0, 0]);
+  expect(c.state.pendingJump).toBeNull();
+  expect(nextVpsState(c.state, at(10.5), [0, 0, 0], cfg, [0, 0, 0]).accepted).toBe(false);
+});

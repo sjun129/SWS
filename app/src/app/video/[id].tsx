@@ -4,7 +4,7 @@ import { StyleSheet, Text } from "react-native";
 import { t } from "../../core/i18n/index.ts";
 import { VIDEOS } from "../../features/video/sources.ts";
 import { useLang } from "../../state/lang.tsx";
-import { colors } from "../../ui/colors.ts";
+import { colors } from "../../ui/theme.ts";
 import { Screen } from "../../ui/Screen.tsx";
 import { lt } from "../../ui/strings.ts";
 
@@ -42,7 +42,7 @@ export default function VideoScreen() {
 
 const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: "800", color: colors.text },
-  video: { width: "100%", height: 220, borderRadius: 12, backgroundColor: colors.card },
-  comingSoon: { fontSize: 18, color: colors.textMuted, textAlign: "center", marginTop: 32 },
-  todo: { fontSize: 12, color: colors.textMuted, fontStyle: "italic" },
+  video: { width: "100%", height: 220, borderRadius: 12, backgroundColor: colors.surface },
+  comingSoon: { fontSize: 18, color: colors.sub, textAlign: "center", marginTop: 32 },
+  todo: { fontSize: 12, color: colors.sub, fontStyle: "italic" },
 });

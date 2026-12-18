@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="362.50" height="180.00" viewBox="115.250 746.940 362.500 173.290" preserveAspectRatio="none" fill="none"><g transform="translate(115.250 766.889) scale(1.00000 1.00000)">
+<path id="p0_Vector" opacity="0.8" d="M0.75 114.831C0.75 -37.2771 361.75 -37.2771 361.75 114.831H0.75Z" fill="url(#p0_paint0_radial_0_24)" stroke-width="1.5" stroke="white"/>
+<defs>
+<radialGradient id="p0_paint0_radial_0_24" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(181.25 101.142) scale(281.58 88.9835)">
+<stop stop-color="#EFF6FF"/>
+<stop offset="0.58" stop-color="#F8FAFC"/>
+<stop offset="1" stop-color="white"/>
+</radialGradient>
+</defs>
+</g><g transform="translate(201.900 757.890) scale(1.00000 1.00000)">
+<path id="p1_Vector" d="M188.6 91.0949C188.6 141.074 146.515 181.59 94.6 181.59C42.6852 181.59 0.6 141.074 0.6 91.0949C0.6 41.1159 42.6852 0.6 94.6 0.6C146.515 0.6 188.6 41.1159 188.6 91.0949Z" stroke-width="1.2" stroke="#E2E8F0"/>
+</g><g transform="translate(231.900 786.782) scale(1.00000 1.00000)">
+<path id="p2_Vector" d="M128.6 62.2136C128.6 96.2418 99.9462 123.827 64.6 123.827C29.2538 123.827 0.6 96.2418 0.6 62.2136C0.6 28.1853 29.2538 0.6 64.6 0.6C99.9462 0.6 128.6 28.1853 128.6 62.2136Z" stroke-width="1.2" stroke="#E2E8F0"/>
+</g><g transform="translate(261.900 815.658) scale(1.00000 1.00000)">
+<path id="p3_Vector" d="M68.6 33.3322C68.6 51.4097 53.3777 66.0644 34.6 66.0644C15.8223 66.0644 0.6 51.4097 0.6 33.3322C0.6 15.2547 15.8223 0.6 34.6 0.6C53.3777 0.6 68.6 15.2547 68.6 33.3322Z" stroke-width="1.2" stroke="#DBEAFE"/>
+</g><g transform="translate(250.000 758.488) scale(1.00000 1.00000)">
+<path id="p4_Vector" d="M47 90.4949L0 12.5153L10 7.70169L22 3.36949L34.5 0.962712L47 0L60 1.44407L72.5 3.85085L82.5 7.22034L92 11.5525L47 90.4949Z" fill="#3B82F6" fill-opacity="0.16"/>
+</g></svg>

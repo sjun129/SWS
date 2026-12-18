@@ -18,6 +18,11 @@ export interface VpsPolicyConfig {
    * camera is gets rejected: a jump that big is a repeated-structure mix-up, not real movement.
    */
   maxJumpM: number;
+  /**
+   * A jump is ignored once. If the very next fix lands within this distance (map frame, m) of it, the two agree and the
+   * alignment is what was off (e.g. a poor first fix), so it is accepted. Scattered bad fixes never agree.
+   */
+  jumpConfirmM: number;
 }
 
 export const DEFAULT_VPS_POLICY: VpsPolicyConfig = {
@@ -27,6 +32,7 @@ export const DEFAULT_VPS_POLICY: VpsPolicyConfig = {
   minConfidence: 0.6,
   trackingLossFallbackMs: 5000,
   maxJumpM: 8,
+  jumpConfirmM: 3,
 };
 
 export interface VpsState {
@@ -36,11 +42,13 @@ export interface VpsState {
   /** Date.now() of the last accepted fix. */
   lastFixAt: number;
   consecutiveFailures: number;
+  /** Map position of the fix just rejected as a jump, if the last attempt was one. */
+  pendingJump: Vec3 | null;
 }
 
 /** Also the state for "try AR again" and resuming from photo mode (FR-AR-07): forces a fresh localization. */
 export function initialVpsState(): VpsState {
-  return { mode: "ar", lastFixArPos: null, lastFixAt: 0, consecutiveFailures: 0 };
+  return { mode: "ar", lastFixArPos: null, lastFixAt: 0, consecutiveFailures: 0, pendingJump: null };
 }
 
 /**
@@ -68,6 +76,8 @@ export function isAcceptable(result: LocalizeResult, cfg: VpsPolicyConfig = DEFA
   return result.success && !!result.pose && (result.confidence ?? 0) >= cfg.minConfidence;
 }
 
+const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
 /** True if an accepted-looking fix lands implausibly far from where the current alignment predicts. */
 export function isJump(result: LocalizeResult, predictedMapPos: Vec3 | null, cfg: VpsPolicyConfig = DEFAULT_VPS_POLICY): boolean {
   if (!predictedMapPos || !result.pose) return false;
@@ -88,12 +98,15 @@ export function nextVpsState(
   predictedMapPos: Vec3 | null = null,
   now: number = Date.now(),
 ): { state: VpsState; accepted: boolean } {
-  if (isAcceptable(result, cfg) && !isJump(result, predictedMapPos, cfg)) {
-    return { accepted: true, state: { ...state, lastFixArPos: arPosAtCapture, lastFixAt: now, consecutiveFailures: 0 } };
+  const ok = isAcceptable(result, cfg);
+  const jump = ok && isJump(result, predictedMapPos, cfg);
+  const confirmed = jump && !!state.pendingJump && dist(result.pose!.position, state.pendingJump) <= cfg.jumpConfirmM;
+  if (ok && (!jump || confirmed)) {
+    return { accepted: true, state: { ...state, lastFixArPos: arPosAtCapture, lastFixAt: now, consecutiveFailures: 0, pendingJump: null } };
   }
   const consecutiveFailures = state.consecutiveFailures + 1;
   const mode = consecutiveFailures >= cfg.maxConsecutiveFailures ? "photo" : state.mode;
-  return { accepted: false, state: { ...state, consecutiveFailures, mode } };
+  return { accepted: false, state: { ...state, consecutiveFailures, mode, pendingJump: jump ? result.pose!.position : null } };
 }
 
 /** FR-AR-06: `lostForMs` = time since AR tracking became limited/unavailable. */
