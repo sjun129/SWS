@@ -272,6 +272,18 @@
       "floor": 0
     },
     {
+      "id": "lotte_passage",
+      "type": "junction",
+      "name": { "en": "Underground passage to Lotte Department Store", "zh-Hant": "樂天百貨地下連通道", "ko": "롯데백화점 지하 연결통로" },
+      "floor": -1
+    },
+    {
+      "id": "lotte_entrance",
+      "type": "junction",
+      "name": { "en": "Lotte Department Store entrance", "zh-Hant": "樂天百貨入口", "ko": "롯데백화점 입구" },
+      "floor": -1
+    },
+    {
       "id": "exit7",
       "type": "exit",
       "name": {
@@ -539,6 +551,24 @@
     },
     {
       "from": "b1_west_hall",
+      "to": "lotte_passage",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 85,
+      "photo": "photos/seomyeon/lotte_passage.jpg",
+      "enabled": true
+    },
+    {
+      "from": "lotte_passage",
+      "to": "lotte_entrance",
+      "action": "straight",
+      "stairs": false,
+      "seconds": 29,
+      "photo": "photos/seomyeon/lotte_entrance.jpg",
+      "enabled": true
+    },
+    {
+      "from": "b1_west_hall",
       "to": "exit7",
       "action": "up_stairs",
       "stairs": true,
@@ -622,17 +652,18 @@
   "destinations": [
     {
       "name": {
-        "en": "Lotte Department Store & Lotte Hotel",
-        "zh-Hant": "樂天百貨・樂天飯店",
-        "ko": "롯데백화점·롯데호텔"
+        "en": "Lotte Department Store",
+        "zh-Hant": "樂天百貨",
+        "ko": "롯데백화점"
       },
-      "aliases": [
-        "lotte",
-        "hotel",
-        "樂天"
-      ],
-      "exitNodeId": "exit7",
+      "aliases": ["lotte", "樂天", "롯데백화점 부산본점"],
+      "exitNodeId": "lotte_entrance",
       "geo": { "lat": 35.156790, "lon": 129.056416 }
+    },
+    {
+      "name": { "en": "Lotte Hotel", "zh-Hant": "樂天飯店", "ko": "롯데호텔" },
+      "aliases": ["hotel"],
+      "exitNodeId": "exit7"
     },
     {
       "name": {

@@ -1,3 +1,5 @@
+import { isLotteStore } from "./match.ts";
+
 // Recently picked destinations for the Home story row (newest first). Pure: the provider persists the list.
 
 /** A destination the user picked: a searched place, an app-data destination, an exit, or a whole station. */
@@ -38,6 +40,14 @@ export function parseRecent(json: string | null, max = MAX_RECENT): RecentPlace[
       (r.exitNodeId === undefined || typeof r.exitNodeId === "string") &&
       (r.walkM === undefined || typeof r.walkM === "number"),
   );
+  // Upgrade previous store selections without changing explicit Exit 7 searches.
+  for (const r of ok) {
+    if (r.stationId === "seomyeon" && r.exitNodeId === "exit7" && r.kind !== "exit" && isLotteStore(r.name)) {
+      r.exitNodeId = "lotte_entrance";
+      delete r.walkM;
+      if (r.kind === "destination") r.key = "dest:seomyeon:롯데백화점";
+    }
+  }
   // De-duplicate in stored order too, in case an older build wrote duplicates.
   return ok.filter((r, i) => ok.findIndex((x) => x.key === r.key) === i).slice(0, max);
 }

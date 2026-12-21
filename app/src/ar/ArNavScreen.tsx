@@ -9,6 +9,7 @@ import {
   ViroTrackingStateConstants,
   checkPermissions,
   requestRequiredPermissions,
+  type ViroAnchor,
   type ViroTrackingState,
 } from "@reactvision/react-viro";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -23,13 +24,15 @@ import { bearingTo, compassOffset, facingYaw, headingFromMap, smoothHeading } fr
 import { VPS_URL, makeLocalizer } from "./config.ts";
 import { mockStartPose, sceneContent } from "./content.ts";
 import { localizeLog, logEntry, toCsv } from "./log.ts";
-import { dist, nearestNode, polylineProgress, routeNodes, routePoints } from "./route.ts";
-import { arToMap, computeArFromMap, poseLerp } from "../core/geo/align.ts";
+import { dist, distanceToArrival, nearestNode, polylineProgress, routeNodes, routePoints } from "./route.ts";
+import { checkZone, recentCandidate, searchSection, searchStation, stackedMap, startPrior, suggestedArea, walkSegment, type Candidate } from "./zone.ts";
+import { floorAt } from "./ground.ts";
+import { alignmentTilt, arToMap, computeArFromMap, poseLerp } from "../core/geo/align.ts";
 import { stepSentence, t, tx } from "../core/i18n/index.ts";
 import { findRoute } from "../core/route/astar.ts";
 import type { EdgeAction, Node, Pose, Vec3 } from "../core/types.ts";
 import type { LocalizeResult } from "../core/vps/localizer.ts";
-import { initialVpsState, nextVpsState, shouldRelocalize } from "../core/vps/policy.ts";
+import { isAcceptable, initialVpsState, nextVpsState, shouldRelocalize } from "../core/vps/policy.ts";
 import { stations } from "../data/index.ts";
 import { resumeStep } from "../features/ar/handoff.ts";
 import { useGuideProgress } from "../state/trip.tsx";
@@ -51,9 +54,8 @@ const ARRIVE_M = 3; // "arrived at a node" radius for relocalize nodes and the d
 const RETRY_GAP_MS = 1000; // give the user a moment to re-aim between attempts
 // Search radius for the server's prior (map frame, m): wide around the chosen start before the first
 // fix, tighter around the predicted position afterwards. See the S06 repeated-structure analysis.
-const PRIOR_START_RADIUS_M = 25;
 const PRIOR_TRACKING_RADIUS_M = 15;
-const EMPTY_SCENE = { path: [], arrows: [], labels: [] };
+const EMPTY_SCENE = { pull: 0, path: [], arrows: [], labels: [] };
 
 export default function ArScreen() {
   const { lang } = useLang();
@@ -85,8 +87,12 @@ export default function ArScreen() {
 
   const [permitted, setPermitted] = useState(false);
   const [arFromMap, setArFromMap] = useState<Pose | null>(null);
+  const stacked = station?.vpsMapId === stackedMap;
+  const [segment, setSegment] = useState<number | null>(null);
   const [camMap, setCamMap] = useState<Vec3 | null>(null);
   const [camAr, setCamAr] = useState<Pose | null>(null); // camera pose snapshot for the HUD mini-map
+  const [suggestion, setSuggestion] = useState<Node | null>(null);
+  const [tracking, setTracking] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   // Photo-only station or bad params: known at first render, so no effect needed.
   const [fallback, setFallback] = useState<Fallback | null>(() => (!station?.vpsMapId || !route ? "noVps" : null));
@@ -111,8 +117,22 @@ export default function ArScreen() {
     };
     step();
   };
+  const [tilt, setTilt] = useState<ReturnType<typeof alignmentTilt> | null>(null);
+  const [floor, setFloor] = useState<ReturnType<typeof floorAt> | null>(null);
+  const planes = useRef(new Map<string, ViroAnchor>());
+  const onPlane = useCallback((a: ViroAnchor) => {
+    if (a?.type === "plane") planes.current.set(a.anchorId, a);
+  }, []);
+  const onRemoved = useCallback((a?: ViroAnchor) => {
+    if (a) planes.current.delete(a.anchorId);
+    else planes.current.clear();
+  }, []);
   const cam = useRef<Pose | null>(null);
   const loop = useRef({
+    generation: 0,
+    pending: null as Candidate | null,
+    alternate: null as Candidate | null,
+    segment: null as number | null,
     vps: initialVpsState(),
     inFlight: false,
     nextAttemptAt: 0,
@@ -124,8 +144,9 @@ export default function ArScreen() {
   /** Nearest route node to the camera once aligned, else the current start node. */
   const lastNode = useCallback((): string => {
     if (!arFromMap || !cam.current) return fromId;
+    if (stacked) return nodes[edgeOf[loop.current.segment ?? 0] ?? 0]?.id ?? fromId;
     return nearestNode(nodes, arToMap(arFromMap, cam.current.position))?.id ?? fromId;
-  }, [arFromMap, fromId, nodes]);
+  }, [arFromMap, fromId, nodes, stacked, edgeOf]);
 
   /** User chose the photo guide (button or fallback sheet). */
   const goGuide = useCallback(
@@ -226,34 +247,45 @@ export default function ArScreen() {
   const onTracking = useCallback((s: ViroTrackingState) => {
     const L = loop.current;
     L.tracking = s;
+    const normal = s === ViroTrackingStateConstants.TRACKING_NORMAL;
+    setTracking(normal);
+    if (!normal) {
+      L.pending = L.alternate = null;
+      setSuggestion(null);
+    }
   }, []);
 
   // Localization loop + off-route check, one tick every 500 ms.
   useEffect(() => {
     if (!permitted || !station?.vpsMapId || !route) return;
     const mapId = station.vpsMapId;
+    const section = stacked ? searchSection(fromId, pts, edgeOf) : [];
 
     const localize = async (camPos: Vec3) => {
       const L = loop.current;
       const nav = navRef.current?.arSceneNavigator;
       if (!nav) return;
+      const generation = L.generation;
       L.inFlight = true;
       // Keep "failed" (re-locate sheet) up between retries; only a fix or "restart here" clears it, else it flickers.
       if (!L.vps.lastFixArPos) setStatus((s) => (s === "failed" ? s : "localizing"));
       try {
-        const frame = await captureFrame(nav);
+        const frame = await captureFrame(nav).catch(() => ({ error: "capture_failed" }));
+        if (L.done || generation !== L.generation) return;
         const arPos = "error" in frame ? camPos : frame.arPose.position;
         // Where the current alignment says the camera is (null before the first fix).
         const predicted = alignRef.current ? arToMap(alignRef.current, arPos) : null;
         const startPos = station.nodes.find((n) => n.id === fromId)?.pos;
-        const prior = predicted
-          ? { position: predicted, radiusM: PRIOR_TRACKING_RADIUS_M }
-          : startPos
-            ? { position: startPos, radiusM: PRIOR_START_RADIUS_M }
+        const confirmation = recentCandidate(L.pending ?? L.alternate, Date.now());
+        const center = predicted ?? (confirmation && arToMap(confirmation, arPos));
+        const prior = center
+          ? { position: center, radiusM: PRIOR_TRACKING_RADIUS_M }
+          : startPos && !(stacked && searchStation(L.vps.consecutiveFailures))
+            ? startPrior(startPos, section, L.vps.consecutiveFailures)
             : undefined;
-        const result: LocalizeResult =
+        let result: LocalizeResult =
           "error" in frame ? { success: false, reason: `capture: ${frame.error}` } : await localizer.localize({ ...frame, mapId, prior });
-        if (L.done) return;
+        if (L.done || generation !== L.generation) return;
         // The server has no map for this station (not deployed, or retired): retrying can never
         // succeed, so stop and offer the photo guide instead of "still looking" forever.
         if (result.reason === "unknown_map") {
@@ -263,12 +295,37 @@ export default function ArScreen() {
           setFallback("noVps");
           return;
         }
+        if (L.tracking !== ViroTrackingStateConstants.TRACKING_NORMAL) return;
+        if (stacked && startPos && !("error" in frame) && isAcceptable(result)) {
+          const candidate = computeArFromMap(result.pose!, frame.arPose);
+          const now = Date.now();
+          const reason = checkZone(fromId, startPos, arPos, candidate, alignRef.current, recentCandidate(L.pending, now), section);
+          const differentArea = reason === "wrong_level" || reason === "outside_start";
+          const area = differentArea ? suggestedArea(result.pose!.position, nodes, pts, edgeOf) : null;
+          const previous = recentCandidate(L.alternate, now);
+          const consistent = area?.pos && previous && !checkZone(area.id, area.pos, arPos, candidate, null, previous,
+            pts.filter((_, i) => nodes[edgeOf[i]]?.id === area.id || nodes[edgeOf[i - 1]]?.id === area.id));
+          setSuggestion(consistent && area.id !== fromId ? area : null);
+          L.alternate = area && area.id !== fromId ? { alignment: candidate, at: now } : null;
+          L.pending = !alignRef.current && reason && reason !== "wrong_level" && reason !== "outside_start" ? { alignment: candidate, at: now } : null;
+          if (reason) result = { ...result, success: false, reason };
+        } else if (result.success) {
+          result = { ...result, success: false, reason: "low_confidence" };
+        }
+        if (result.reason === "confirming") {
+          localizeLog.push(logEntry(result, false));
+          setLast(result);
+          setStatus("localizing");
+          return;
+        }
+        if (!recentCandidate(L.alternate, Date.now())) setSuggestion(null);
         const { state, accepted } = nextVpsState(L.vps, result, arPos, undefined, predicted);
         L.vps = state;
         localizeLog.push(logEntry(result, accepted));
         setLast(result);
         setFailures(state.consecutiveFailures);
         if (accepted && !("error" in frame)) {
+          setTilt(alignmentTilt(result.pose!, frame.arPose));
           alignRef.current = computeArFromMap(result.pose!, frame.arPose);
           showAlignment(alignRef.current); // old alignment stays until here (FR-VPS-08)
           setStatus("ready");
@@ -280,7 +337,8 @@ export default function ArScreen() {
         } else if (!L.vps.lastFixArPos) setStatus((s) => (s === "failed" ? s : "idle"));
       } finally {
         L.inFlight = false;
-        L.nextAttemptAt = Date.now() + RETRY_GAP_MS;
+        const now = Date.now();
+        L.nextAttemptAt = now + (recentCandidate(L.pending ?? L.alternate, now) ? 300 : RETRY_GAP_MS);
       }
     };
 
@@ -292,10 +350,16 @@ export default function ArScreen() {
 
       let arrived: Node | null = null;
       if (arFromMap) {
-        const p = arToMap(arFromMap, c.position);
+        const ground = floorAt(c.position, planes.current.values());
+        const p = arToMap(arFromMap, [c.position[0], ground.y, c.position[2]]);
+        if (stacked) {
+          L.segment = walkSegment(p, pts, edgeOf, L.segment);
+          setSegment(L.segment);
+        }
         setCamMap(p);
         setCamAr(c);
-        if (polylineProgress(p, pts).distance > OFF_ROUTE_M) {
+        setFloor(ground);
+        if (!stacked && polylineProgress(p, pts).distance > OFF_ROUTE_M) {
           const n = nearestNode(station.nodes, p);
           if (n && n.id !== fromId && findRoute(station, n.id, toId, { avoidStairs })) return setFromId(n.id);
         }
@@ -306,23 +370,31 @@ export default function ArScreen() {
       void localize(c.position);
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [permitted, station, route, nodes, pts, fromId, toId, avoidStairs, arFromMap, localizer]);
+  }, [permitted, station, route, nodes, pts, fromId, toId, avoidStairs, arFromMap, localizer, stacked, edgeOf]);
 
+  const content = useMemo(
+    () => station && route && arFromMap
+      ? sceneContent(station, route, fromId, arFromMap, camMap, lang, camAr?.position, floor?.y, segment)
+      : EMPTY_SCENE,
+    [station, route, fromId, arFromMap, camMap, lang, camAr, floor, segment],
+  );
   const sceneProps: ArSceneProps = useMemo(
-    () => ({
-      ...(station && route && arFromMap ? sceneContent(station, route, fromId, arFromMap, camMap, lang) : EMPTY_SCENE),
-      onCamera,
-    }),
-    [station, route, fromId, arFromMap, camMap, lang, onCamera],
+    () => ({ ...content, onPlane, onRemoved, onCamera }),
+    [content, onPlane, onRemoved, onCamera],
   );
 
-  // Figma 08_RELOCATE: when fixes keep failing, offer to restart alignment from a known spot (relocalize nodes).
-  // Non-blocking: the camera stays live, localization keeps retrying, and the panel hides on the next fix.
-  const relocNodes = useMemo(() => station?.nodes.filter((n) => n.relocalize && n.pos) ?? [], [station]);
+  // Manual restart only. Keep the sheet open until the user selects a start or closes it.
+  const relocNodes = useMemo(() => station?.nodes.filter((n) => (n.relocalize || n.type === "platform" || n.id === "b_brick") && n.pos && n.id !== toId && findRoute(station, n.id, toId, { avoidStairs })) ?? [], [station, toId, avoidStairs]);
   const [relocNode, setRelocNode] = useState<string | null>(() => relocNodes[0]?.id ?? null);
-  const restartHere = () => {
-    const start = relocNode ?? lastNode();
+  const restartHere = (start: string) => {
     const L = loop.current;
+    L.generation++;
+    L.pending = suggestion?.id === start && recentCandidate(L.alternate, Date.now()) ? L.alternate : null;
+    L.alternate = null;
+    setSuggestion(null);
+    L.segment = null;
+    setSegment(null);
+    setLast(null);
     L.vps = initialVpsState();
     L.lastRelocNode = "";
     L.nextAttemptAt = 0;
@@ -331,6 +403,8 @@ export default function ArScreen() {
     setArFromMap(null);
     setCamMap(null);
     setCamAr(null);
+    setFloor(null);
+    setTilt(null);
     setFailures(0);
     setStatus("idle");
     setForceReloc(false);
@@ -358,7 +432,7 @@ export default function ArScreen() {
     </>
   );
 
-  const prog = camMap ? polylineProgress(camMap, pts) : polylineProgress(pts[0] ?? [0, 0, 0], pts);
+  const prog = camMap ? polylineProgress(camMap, pts, segment) : polylineProgress(pts[0] ?? [0, 0, 0], pts);
   const seg = Math.min(edgeOf[prog.segment] ?? 0, Math.max((route?.length ?? 0) - 1, 0));
   const photoStep = resume ? resumeStep(resume, nodes[seg]?.id ?? fromId) : seg;
   useGuideProgress(station && route ? {
@@ -376,7 +450,8 @@ export default function ArScreen() {
   // HUD (FR-AR-04/05/08), Figma BeGo_Screens 07_LIVE_AR_VIEW / 08_RELOCATE.
   const edge = route[seg];
   const next = nodes[seg + 1];
-  const arrived = !!arFromMap && (route.length === 0 || (seg === route.length - 1 && prog.remaining < ARRIVE_M));
+  const remaining = distanceToArrival(camMap, pts.at(-1), prog.remaining);
+  const arrived = !!arFromMap && (route.length === 0 || seg === route.length - 1) && remaining < ARRIVE_M;
   const dest = nodes[nodes.length - 1];
   const risky = !!edge && (edge.stairs || edge.action.endsWith("_escalator"));
   // Minimal HUD (owner: keep the camera view open): one instruction card, status only when not tracking,
@@ -388,9 +463,15 @@ export default function ArScreen() {
   // Where the next route node is relative to the camera heading, once aligned (mini-map marker).
   const target = arrived ? dest : next;
   const bearing = arFromMap && camAr && target?.pos ? bearingTo(camAr, arFromMap, target.pos) : null;
-  // Owner: no automatic "re-locate?" popup on failed fixes (status pill only); the sheet shows only for the settings preview.
-  const relocating = forceReloc && !arrived;
-  const statusText = relocating ? lt(lang, "ar.reloc.scanning") : t(lang, `ar.status.${status}`);
+  const relocating = forceReloc;
+  const reason = last?.reason ?? "";
+  const statusText = relocating ? lt(lang, "ar.reloc.scanning")
+    : !tracking ? lt(lang, "ar.fix.tracking")
+    : reason === "confirming" ? lt(lang, "ar.fix.confirm")
+    : reason === "timeout" || /^(network_error|http_)/.test(reason) ? lt(lang, "ar.fix.network")
+    : reason === "wrong_level" || reason === "outside_start" ? lt(lang, "ar.fix.area")
+    : failures >= 2 ? lt(lang, "ar.fix.view")
+    : t(lang, `ar.status.${status}`);
 
   return (
     <View style={s.root}>
@@ -412,6 +493,17 @@ export default function ArScreen() {
             <Pressable accessibilityRole="button" style={s.action} onPress={() => router.canGoBack() ? router.back() : router.replace("/journey")}>
               <Text style={s.actionLabel}>{lt(lang, "ar.fallback.back")}</Text>
             </Pressable>
+            {stacked && (
+              <Pressable accessibilityRole="button" style={s.action} onPress={() => {
+                if (!relocating) {
+                  const here = suggestion?.id ?? lastNode();
+                  setRelocNode(relocNodes.find(n => n.id === here)?.id ?? relocNodes[0]?.id ?? null);
+                }
+                setForceReloc(!relocating);
+              }}>
+                <Text style={s.actionLabel}>{lt(lang, relocating ? "ar.reloc.close" : "ar.reloc.choose")}</Text>
+              </Pressable>
+            )}
             <Pressable accessibilityRole="button" style={s.action} onPress={() => goGuide(lastNode())}>
               <Text style={s.actionLabel}>{t(lang, "guide.photoMode")}</Text>
             </Pressable>
@@ -433,7 +525,7 @@ export default function ArScreen() {
                   {arrived ? t(lang, "guide.arrived", { exit: destName }) : stepSentence(lang, edge, next)}
                 </Text>
                 {!arrived && (
-                  <Text style={s.instructionSub} numberOfLines={1}>{`${Math.round(prog.remaining)} m · ${lt(lang, "ar.eta").replace("{min}", String(etaMin))}`}</Text>
+                  <Text style={s.instructionSub} numberOfLines={1}>{`${Math.round(camMap ? remaining : prog.remaining)} m · ${lt(lang, "ar.eta").replace("{min}", String(etaMin))}`}</Text>
                 )}
               </View>
             </Pressable>
@@ -446,7 +538,7 @@ export default function ArScreen() {
               accessibilityHint={t(lang, "guide.photoMode")}
             >
               <View style={[s.statusDot, { backgroundColor: statusColor }]} />
-              <Text style={s.pillText} numberOfLines={1}>
+              <Text style={s.pillText} numberOfLines={1} adjustsFontSizeToFit>
                 {statusText}
               </Text>
             </Pressable>
@@ -461,10 +553,16 @@ export default function ArScreen() {
             </>
           )}
 
+          {suggestion && !relocating && !arFromMap && (
+            <View style={[s.suggestion, { top: insets.top + 98 }]}>
+              <Button compact variant="accent" title={`${lt(lang, "ar.fix.start")} · B${-suggestion.floor} ${shortName(suggestion.name, lang)}`}
+                onPress={() => restartHere(suggestion.id)} />
+            </View>
+          )}
           {debug && (
             <View style={[s.debug, { top: insets.top + 160 }]}>
               <Text style={s.debugText}>
-                {`server: ${VPS_URL || "mock"}\nlast: ${last ? (last.success ? "ok" : last.reason) : "-"}\nconfidence: ${last?.confidence ?? "-"}  inliers: ${last?.inliers ?? "-"}\nelapsedMs: ${last?.elapsedMs ?? "-"}  roundTripMs: ${last?.roundTripMs ?? "-"}\nfailures: ${failures}  attempts: ${localizeLog.length}\nT.pos: ${arFromMap ? arFromMap.position.map((x) => x.toFixed(2)).join(", ") : "-"}\nT.rot: ${arFromMap ? arFromMap.rotation.map((x) => x.toFixed(3)).join(", ") : "-"}`}
+                {`v17 ${tracking ? "tracking" : "paused"} ${nodes[seg]?.id ?? fromId}\nyaw/pitch/roll Δ: ${tilt ? [tilt.yawDeg, tilt.pitchDeg, tilt.rollDeg].map(v => v.toFixed(1) + "°").join(" / ") : "-"}\nfloor Y: ${floor ? floor.y.toFixed(2) + "m " + (floor.detected ? "plane" : "estimate") : "-"}  pull: ${content.pull.toFixed(2)}m\nVPS xyz: ${last?.pose?.position.map(v => v.toFixed(1)).join(", ") ?? "-"}\nserver: ${VPS_URL || "mock"}\nlast: ${last ? (last.success ? "ok" : last.reason) : "-"}\nconfidence: ${last?.confidence ?? "-"}  inliers: ${last?.inliers ?? "-"}\nelapsedMs: ${last?.elapsedMs ?? "-"}  roundTripMs: ${last?.roundTripMs ?? "-"}\nfailures: ${failures}  attempts: ${localizeLog.length}\nT.pos: ${arFromMap ? arFromMap.position.map((x) => x.toFixed(2)).join(", ") : "-"}\nT.rot: ${arFromMap ? arFromMap.rotation.map((x) => x.toFixed(3)).join(", ") : "-"}`}
               </Text>
               <Pressable style={s.smallBtn} onPress={() => Share.share({ message: toCsv(localizeLog) })}>
                 <Text style={s.smallBtnText}>CSV</Text>
@@ -483,13 +581,13 @@ export default function ArScreen() {
                     return (
                       <Pressable
                         key={n.id}
-                        onPress={() => setRelocNode(on ? null : n.id)}
+                        onPress={() => setRelocNode(n.id)}
                         style={[s.chip, on ? s.chipOn : s.chipOff]}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
                       >
                         <Text style={[s.chipText, on && s.chipTextOn]} numberOfLines={1}>
-                          {shortName(n.name, lang)}
+                          {stacked ? `B${-n.floor} · ${shortName(n.name, lang)}` : shortName(n.name, lang)}
                         </Text>
                       </Pressable>
                     );
@@ -497,7 +595,7 @@ export default function ArScreen() {
                 </ScrollView>
               )}
               <View style={s.relocBtn}>
-                <Button compact title={lt(lang, "ar.reloc.restart")} variant="accent" onPress={restartHere} />
+                <Button compact title={lt(lang, "ar.reloc.restart")} variant="accent" onPress={() => restartHere(relocNode ?? lastNode())} />
               </View>
             </View>
           ) : arrived ? (
@@ -590,7 +688,7 @@ const ring = (r: number) => ({ left: sz.s(ME_C.x - r), top: sz.s(ME_C.y - r), wi
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#000" },
   actions: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-between" },
-  action: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.surface, justifyContent: "center" },
+  action: { minHeight: 44, paddingHorizontal: 10, borderRadius: 22, backgroundColor: colors.surface, justifyContent: "center" },
   actionLabel: { ...sz.f(13, "bold"), color: colors.text },
   instruction: {
     position: "absolute",
@@ -628,6 +726,7 @@ const s = StyleSheet.create({
   statusDot: { width: sz.s(9), height: sz.s(9), borderRadius: sz.s(4.5) },
   pillText: { ...sz.f(12, "bold"), flex: 1, textAlign: "center", color: colors.surface, marginRight: sz.s(9) },
   corner: { position: "absolute", width: sz.s(43), height: sz.s(43.1) },
+  suggestion: { position: "absolute", left: 16, right: 16 },
   debug: { position: "absolute", left: 16, right: 16, padding: 10, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.8)" },
   debugText: { color: "#7CFC00", fontFamily: "monospace", fontSize: 12 },
   smallBtn: { minHeight: 44, minWidth: 88, alignSelf: "flex-end", borderRadius: 8, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", marginTop: 6 },

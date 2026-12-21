@@ -16,7 +16,7 @@ type Handoff = {
 };
 export const AR_HANDOFF: Readonly<Record<string, Handoff>> = {
   seomyeon: {
-    exits: ["exit7"],
+    exits: ["lotte_entrance"],
     station: "seomyeon3b",
     entries: { l2_platform: "b_l2_platform", l1_platform: "b_l1_platform" },
     to: "b_lotte",
@@ -31,8 +31,8 @@ export const AR_HANDOFF: Readonly<Record<string, Handoff>> = {
       b_meet: ["b1_paid_area"],
       b_l2_concourse_w: ["b1_paid_area"],
       b_exit7_9: ["b1_west_hall"],
-      b_brick: ["b1_west_hall"],
-      b_lotte: ["b1_west_hall"],
+      b_brick: ["lotte_passage"],
+      b_lotte: ["lotte_passage"],
     },
   },
 };
@@ -54,7 +54,10 @@ function handoffTarget(stationId: string, from: string, to: string): ArTarget | 
 
 /** AR route node to start from for a rider at photo-route node `photoNode` (switching mid-way), if one matches. */
 export function arStartAt(photoStation: string, photoNode: string): string | undefined {
-  const map = AR_HANDOFF[photoStation]?.photoNode ?? {};
+  const handoff = AR_HANDOFF[photoStation];
+  // Several AR nodes share a photo fallback. Prefer the actual boarding platform.
+  if (handoff?.entries[photoNode]) return handoff.entries[photoNode];
+  const map = handoff?.photoNode ?? {};
   return Object.keys(map).find((arNode) => map[arNode][0] === photoNode);
 }
 

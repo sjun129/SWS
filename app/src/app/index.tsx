@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { t, tx } from "../core/i18n/index.ts";
+import { tx } from "../core/i18n/index.ts";
 import { stations } from "../data/index.ts";
 import { exitFor } from "../features/places/match.ts";
 import { photoFor } from "../features/places/photos.ts";
@@ -12,10 +12,11 @@ import { usePlaceSearch } from "../features/places/usePlaceSearch.tsx";
 import { recommendFares } from "../features/ticket/recommend.ts";
 import { useLang } from "../state/lang.tsx";
 import { useTrip, type ChosenDestination } from "../state/trip.tsx";
+import { BrandBar } from "../ui/BrandBar.tsx";
 import { Screen } from "../ui/Screen.tsx";
 import { SearchField } from "../ui/SearchField.tsx";
 import { TabBar } from "../ui/TabBar.tsx";
-import { LANG_CODE, LANG_LABEL, lt, ltf, shortName } from "../ui/strings.ts";
+import { lt, ltf, shortName } from "../ui/strings.ts";
 import { colors, f, radius, s, v } from "../ui/theme.ts";
 
 // Figma BeGo_Screens "01_HOME" (252:10100). Offsets below are the frame's, measured from the status bar.
@@ -62,15 +63,7 @@ export default function IndexScreen() {
 
   return (
     <Screen background={colors.surface} tabBar={<TabBar active="home" />}>
-      <View style={styles.topRow}>
-        <Text style={styles.brand} accessibilityRole="header" accessibilityLabel={t(lang, "app.title")}>
-          BeGo<Text style={{ color: colors.primary }}>.</Text>
-        </Text>
-        <Pressable style={styles.langChip} hitSlop={8} accessibilityRole="button" accessibilityLabel={t(lang, "lang.select")} onPress={() => router.push("/settings")}>
-          <Image source={require("../../assets/figma/01-home/globe.svg")} contentFit="fill" style={styles.globe} />
-          <Text style={styles.langChipText}>{`${LANG_CODE[lang]} · ${LANG_LABEL[lang]}`}</Text>
-        </Pressable>
-      </View>
+      <BrandBar />
 
       <Text style={styles.headline}>{lt(lang, "home.headline")}</Text>
       <Text style={styles.sub} numberOfLines={1}>
@@ -86,8 +79,10 @@ export default function IndexScreen() {
         </Story>
         {recent.length ? (
           recent.map((r) => {
-            const on = r.kind === "station" ? !destination : destination?.key === r.key;
-            const photo = r.kind === "station" ? (r.stationId === "seomyeon" ? SEOMYEON_PHOTO : undefined) : photoFor([r.name]);
+            // Selected = what the hero card shows (the picked destination, else the trip's default one after a restart).
+            const on = destination ? destination.key === r.key : r.kind !== "station" && r.name === dest?.name;
+            // Any kind of pick shows the place's photo when the app has one (Lotte); a bare station shows its station photo.
+            const photo = photoFor([r.name]) ?? (r.kind === "station" && r.stationId === "seomyeon" ? SEOMYEON_PHOTO : undefined);
             return (
               <Story key={r.key} label={r.name} on={on} onPress={() => pickRecent(r)}>
                 <View style={on ? styles.ringSel : styles.ring}>
@@ -143,7 +138,7 @@ export default function IndexScreen() {
           <View style={styles.heroFade} />
           <View style={styles.badge}>
             <View style={styles.liveDot} />
-            <Text style={styles.badgeText} numberOfLines={1}>{`EXIT ${exitNo?.padStart(2, "0") ?? "–"} · ${stationName}`}</Text>
+            <Text style={styles.badgeText} numberOfLines={1}>{dest.exitNodeId === "lotte_entrance" ? `B1 · ${stationName}` : `EXIT ${exitNo?.padStart(2, "0") ?? "–"} · ${stationName}`}</Text>
           </View>
           <Text style={styles.heroMeta} numberOfLines={1}>
             {meta}
@@ -197,23 +192,6 @@ function Story({
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.92 },
-
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: v(13) },
-  brand: { ...f(22, "bold"), color: colors.text },
-  langChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    width: s(88),
-    height: v(28.9),
-    paddingLeft: s(8.9),
-    gap: s(5),
-    borderRadius: radius.pill,
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  globe: { width: s(12.2), height: s(12.2) },
-  langChipText: { ...f(11, "bold"), color: colors.text },
 
   headline: { ...f(26, "bold"), color: colors.text, marginTop: v(9) },
   sub: { ...f(12), color: colors.sub, marginTop: v(3.9) },

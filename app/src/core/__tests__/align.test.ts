@@ -1,7 +1,7 @@
 import {
   arToMap,
   composePose,
-  computeArFromMap,
+  computeArFromMap6Dof,
   invertPose,
   mapToAr,
   quatFromAxisAngle,
@@ -25,14 +25,14 @@ const arPose = composePose(arFromMap, mapFromCamGl);
 const vpsPose = composePose(mapFromCamGl, { rotation: [1, 0, 0, 0], position: [0, 0, 0] });
 
 test("recovers the known AR_from_map transform", () => {
-  const t = computeArFromMap(vpsPose, arPose);
+  const t = computeArFromMap6Dof(vpsPose, arPose);
   close(t.position, arFromMap.position);
   const sign = Math.sign(t.rotation[3] * arFromMap.rotation[3]) || 1; // q and -q are the same rotation
   close(t.rotation.map((v) => v * sign), arFromMap.rotation);
 });
 
 test("map <-> AR round trip within 1e-6", () => {
-  const t = computeArFromMap(vpsPose, arPose);
+  const t = computeArFromMap6Dof(vpsPose, arPose);
   const pts: Vec3[] = [[0, 0, 0], [20, -10, 0], [35, 0, 62], [-22.5, -5, 3.3]];
   for (const p of pts) {
     close(mapToAr(t, p), transformPoint(arFromMap, p));

@@ -7,6 +7,7 @@ import { stations, trips } from "../data/index.ts";
 import { arTarget } from "../features/ar/handoff.ts";
 import { useLang } from "../state/lang.tsx";
 import { useTrip } from "../state/trip.tsx";
+import { BrandBar } from "../ui/BrandBar.tsx";
 import { NavHeader } from "../ui/NavHeader.tsx";
 import { Screen } from "../ui/Screen.tsx";
 import { TabBar } from "../ui/TabBar.tsx";
@@ -55,7 +56,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <Screen header={<NavHeader back={false} title={lt(lang, "settings.title")} />} tabBar={<TabBar active="settings" />}>
+    <Screen header={<><BrandBar padded /><NavHeader back={false} title={lt(lang, "settings.title")} /></>} tabBar={<TabBar active="settings" />}>
       <View style={[styles.card, styles.langCard]}>
         <Pressable style={styles.langRow} onPress={() => setLangOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: langOpen }}>
           <Image source={require("../../assets/figma/10-settings/globe_tile.svg")} contentFit="fill" style={styles.tile} />

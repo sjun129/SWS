@@ -24,7 +24,7 @@ export default function ArrivedScreen() {
   const node = station?.nodes.find((n) => n.id === to);
   const { destination: chosen } = useTrip();
   // The picked destination if this is its exit, else a data destination guided to this exit.
-  const fromData = station?.destinations.find((d) => exitFor(station, d).exitNodeId === to);
+  const fromData = to === "exit7" && stationId === "seomyeon" ? undefined : station?.destinations.find((d) => exitFor(station, d).exitNodeId === to);
   const destName = chosen?.stationId === stationId && chosen.exitNodeId === to ? chosen.name : fromData ? tx(fromData.name, lang) : null;
   const { trip, setActiveGuide } = useTrip();
   useEffect(() => setActiveGuide(null), [setActiveGuide]);
@@ -34,7 +34,8 @@ export default function ArrivedScreen() {
   const minutes = trip ? trip.legs.reduce((sum, leg) => sum + leg.minutes, 0) : Math.ceil((route ?? []).reduce((sum, e) => sum + e.seconds, 0) / 60);
   const transfers = trip?.legs.filter((l) => l.kind === "transfer").length ?? 0;
   const nodeName = node ? tx(node.name, lang) : to;
-  const place = station ? ltf(lang, "place.stationExit", { station: tx(station.name, lang), exit: nodeName }) : nodeName;
+  const store = to === "lotte_entrance" || to === "a_lotte" || to === "b_lotte";
+  const place = store ? nodeName : station ? ltf(lang, "place.stationExit", { station: tx(station.name, lang), exit: nodeName }) : nodeName;
   const exitNo = to?.match(/^exit(\d+)/)?.[1];
   const summary = [ltf(lang, "unit.min", { minutes }), ltf(lang, "route.transfers", { n: transfers }), ltf(lang, "arrived.steps", { n: route?.length ?? 0 })].join(" · ");
   const newDestination = () => {
@@ -46,7 +47,7 @@ export default function ArrivedScreen() {
     <View style={styles.root}>
       {/* Light status-bar icons over the photo. */}
       <StatusBar style="light" />
-      <Image source={require("../../assets/figma/09-arrived/exit_stairs.jpg")} style={styles.photo} contentFit="fill" />
+      <Image source={store ? require("../../assets/figma/02-destination/lotte_dept.jpg") : require("../../assets/figma/09-arrived/exit_stairs.jpg")} style={styles.photo} contentFit={store ? "cover" : "fill"} />
 
       {exitNo ? (
         <>
@@ -65,7 +66,7 @@ export default function ArrivedScreen() {
           <Image source={require("../../assets/figma/09-arrived/back_white.svg")} contentFit="fill" style={styles.arrowIcon} />
         </Pressable>
         <View style={styles.exitBadge}>
-          <Text style={styles.exitBadgeText}>{exitNo ?? "·"}</Text>
+          <Text style={styles.exitBadgeText}>{store ? "B1" : exitNo ?? "·"}</Text>
         </View>
         <Text style={styles.topTitle} numberOfLines={1}>
           {place}
@@ -89,7 +90,7 @@ export default function ArrivedScreen() {
         </View>
 
         <View style={styles.chips}>
-          {destName && (
+          {!store && destName && (
             <View style={styles.chip}>
               <Text style={styles.chipText} numberOfLines={1}>
                 {destName}
@@ -97,7 +98,7 @@ export default function ArrivedScreen() {
             </View>
           )}
           <View style={[styles.chip, styles.chipBlue]}>
-            <Text style={[styles.chipText, { color: colors.primary }]}>{lt(lang, "arrived.done")}</Text>
+            <Text style={[styles.chipText, { color: colors.primary }]}>{lt(lang, store ? "arrived.store" : "arrived.done")}</Text>
           </View>
         </View>
 

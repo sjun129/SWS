@@ -1,3 +1,4 @@
+import { keepKoreanWords } from "../../../core/i18n";
 import { addRecent, MAX_RECENT, parseRecent, type RecentPlace } from "../recent";
 
 const p = (key: string, extra: Partial<RecentPlace> = {}): RecentPlace => ({ key, kind: "place", name: key, stationId: "seomyeon", exitNodeId: "exit7", ...extra });
@@ -30,4 +31,13 @@ test("parseRecent round-trips and drops junk, duplicates and overflow", () => {
   expect(parseRecent("not json")).toEqual([]);
   expect(parseRecent('{"key":"a"}')).toEqual([]);
   expect(parseRecent(JSON.stringify([p("a"), { key: 1 }, p("a"), { ...p("x"), kind: "bogus" }, p("b"), p("c"), p("d")])).map((r) => r.key)).toEqual(["a", "b", "c", "d"]);
+});
+
+test("legacy department store picks use the passage, explicit Exit 7 stays separate", () => {
+  const list = parseRecent(JSON.stringify([
+    p("dest:seomyeon:롯데백화점·롯데호텔", { kind: "destination", name: keepKoreanWords("롯데백화점·롯데호텔") }),
+    p("place:123", { name: "롯데백화점 부산본점" }),
+    p("exit:seomyeon:exit7", { kind: "exit", name: "7번 출구" }),
+  ]));
+  expect(list.map(r => r.exitNodeId)).toEqual(["lotte_entrance", "lotte_entrance", "exit7"]);
 });

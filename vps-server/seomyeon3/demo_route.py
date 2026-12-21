@@ -63,6 +63,9 @@ for k, (a, b) in enumerate(zip(spec["nodes"][:-1], spec["nodes"][1:])):
     for p in P:
         acc += np.linalg.norm(p - last); last = p
         if acc >= 2.0 and np.linalg.norm(p - floor(at(b[1]))) > 1.0: via.append([round(float(v), 2) for v in p]); acc = 0.0
+    # The capture doubles back at the hall. Resume at the return pass beside the stairs.
+    if a[0] == "b_l2_hall" and len(via) >= 6 and np.linalg.norm(np.array(via[5]) - [217.16, -1.64, 14.53]) < 0.5:
+        via = via[5:]
     act = spec["actions"][k]
     edges.append({"from": a[0], "to": b[0], "action": act, "stairs": act.endswith("stairs"), "seconds": int(round(b[1] - a[1])),
                   "photo": f"photos/{spec['id']}/e{k + 1:02d}.jpg", "enabled": True, "via": via})

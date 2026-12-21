@@ -6,6 +6,7 @@ import { stations } from "../data/index.ts";
 import { useLang } from "../state/lang.tsx";
 import { useTrip } from "../state/trip.tsx";
 import { Button } from "../ui/Button.tsx";
+import { BrandBar } from "../ui/BrandBar.tsx";
 import { NavHeader } from "../ui/NavHeader.tsx";
 import { Screen } from "../ui/Screen.tsx";
 import { TabBar } from "../ui/TabBar.tsx";
@@ -25,7 +26,7 @@ export default function JourneyScreen() {
   const edge = guide && route?.[guide.step];
   const next = station?.nodes.find((n) => n.id === edge?.to);
   return (
-    <Screen header={<NavHeader back={false} title={lt(lang, "tab.journey")} />} tabBar={<TabBar active="journey" />}>
+    <Screen header={<><BrandBar padded /><NavHeader back={false} title={lt(lang, "tab.journey")} /></>} tabBar={<TabBar active="journey" />}>
       <View style={styles.card}>
         {guide && station && route ? (
           <>

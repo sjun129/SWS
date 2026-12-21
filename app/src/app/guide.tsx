@@ -51,17 +51,20 @@ export default function GuideScreen() {
 
   // Live AR for this route (its own VPS map, or a map-aligned route for it: see features/ar/handoff.ts).
   const ar = arTarget(station, params.from, params.to, avoidStairs);
-  const toAr = (from: string) =>
-    ar ? (
+  const toAr = (from: string) => {
+    const start = ar?.station === station.id ? from : arStartAt(station.id, from);
+    if (!ar || !start || start === ar.to) return undefined;
+    return (
       <Pressable
         style={styles.arPill}
         hitSlop={8}
         accessibilityRole="button"
-        onPress={() => router.push({ pathname: "/ar", params: arParams({ ...ar, from: ar.station === station.id ? from : (arStartAt(station.id, from) ?? ar.from) }, params) })}
+        onPress={() => router.push({ pathname: "/ar", params: arParams({ ...ar, from: start }, params) })}
       >
         <Text style={styles.arPillText}>{lt(lang, "guide.switchAr")}</Text>
       </Pressable>
-    ) : undefined;
+    );
+  };
 
   const banner = fellBackFromNoStairs ? <Text style={styles.banner}>{lt(lang, "guide.noStairsUnavailable")}</Text> : null;
 

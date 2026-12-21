@@ -61,7 +61,8 @@ export default function TripScreen() {
   }
 
   const firstTarget = trip.legs.map(guideTarget).find((g) => g !== null);
-  const cards = timeline(trip, lang, exitName);
+  const store = destination.exitNodeId === "lotte_entrance";
+  const cards = timeline(trip, lang, exitName, store);
 
   return (
     <Screen
@@ -73,8 +74,7 @@ export default function TripScreen() {
               ? ltf(lang, "journey.titlePlace", { from: shortName(trip.origin, lang), place: destination.name })
               : ltf(lang, "journey.titleFull", { from: shortName(trip.origin, lang), to: tx(destStation.name, lang) })
           }
-          // Why this exit: it is the one nearest the destination (features/places/match.ts).
-          subtitle={destination.name ? ltf(lang, "journey.nearestExit", { place: destination.name, exit: exitName }) : undefined}
+          subtitle={store ? lt(lang, "route.storePassage") : destination.name ? ltf(lang, "journey.nearestExit", { place: destination.name, exit: exitName }) : undefined}
         />
       }
       footer={firstTarget ? <Button title={lt(lang, "journey.startGuidance")} onPress={() => onGuideMe(firstTarget)} /> : null}
@@ -140,7 +140,7 @@ export default function TripScreen() {
 }
 
 /** Board → transfer (with the line ridden after it) → get off, as in the design's three cards. */
-function timeline(trip: Trip, lang: UiLang, exitName: string): Card[] {
+function timeline(trip: Trip, lang: UiLang, exitName: string, store: boolean): Card[] {
   const cards: Card[] = [];
   trip.legs.forEach((leg, i) => {
     const prev = trip.legs[i - 1];
@@ -176,8 +176,8 @@ function timeline(trip: Trip, lang: UiLang, exitName: string): Card[] {
       cards.push({
         kind: "exit",
         leg,
-        title: ltf(lang, "route.exitAt", { station: tx(stations[leg.stationId].name, lang), exit: exitName }),
-        sub: lt(lang, "route.exitSub"),
+        title: store ? exitName : ltf(lang, "route.exitAt", { station: tx(stations[leg.stationId].name, lang), exit: exitName }),
+        sub: lt(lang, store ? "route.storePassage" : "route.exitSub"),
         badge: ltf(lang, "route.walk", { minutes: leg.minutes }),
         tone: tone(colors.primary),
         step: cards.length + 1,

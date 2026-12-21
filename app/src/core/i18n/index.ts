@@ -32,6 +32,11 @@ const WJ = "⁠"; // WORD JOINER: invisible, forbids a line break at its positio
 export function keepKoreanWords(s: string): string {
   return s.replace(/(?<=[가-힣])(?=[^\s⁠])|(?<=[^\s⁠])(?=[가-힣])/g, WJ);
 }
+/** Remove display-only line breaking hints before looking up a stored label. */
+export function plainLabel(s: string): string {
+  return s.split(WJ).join("").normalize("NFC");
+}
+
 /** Apply display-only typography fixes for a UI language (strings stay unchanged for other languages). */
 export function forLang(lang: Lang, s: string): string {
   return lang === "ko" ? keepKoreanWords(s) : s;

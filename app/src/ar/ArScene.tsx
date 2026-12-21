@@ -1,5 +1,5 @@
 /** The 3D content of the AR screen. Everything here is already in AR-frame coordinates. */
-import { ViroARScene, ViroMaterials, ViroPolyline, ViroText, type ViroCameraTransform } from "@reactvision/react-viro";
+import { ViroARScene, ViroMaterials, ViroPolyline, ViroText, type ViroAnchor, type ViroCameraTransform } from "@reactvision/react-viro";
 import type { Pose, Vec3 } from "../core/types.ts";
 import { poseFromForwardUp } from "./camera.ts";
 
@@ -11,6 +11,8 @@ export interface ArSceneProps {
   /** Step sentences and landmark labels (FR-AR-02/03). */
   labels: { pos: Vec3; text: string; landmark: boolean }[];
   /** AR_from_cam on every camera update (display-oriented camera). */
+  onPlane: (anchor: ViroAnchor) => void;
+  onRemoved: (anchor?: ViroAnchor) => void;
   onCamera: (pose: Pose) => void;
 }
 
@@ -28,7 +30,8 @@ export function ArScene(props?: { sceneNavigator?: { viroAppProps?: ArSceneProps
   if (!p) return <ViroARScene />;
   const onCam = (c: ViroCameraTransform) => p.onCamera(poseFromForwardUp(c.position, c.forward, c.up));
   return (
-    <ViroARScene onCameraTransformUpdate={onCam}>
+    <ViroARScene onCameraTransformUpdate={onCam} anchorDetectionTypes={["PlanesHorizontal"]}
+      onAnchorFound={p.onPlane} onAnchorUpdated={p.onPlane} onAnchorRemoved={p.onRemoved}>
       {p.path.length >= 2 && <ViroPolyline points={p.path} thickness={0.3} materials={["route"]} />}
       {p.arrows.map((pts, i) => (
         <ViroPolyline key={`a${i}`} points={pts} thickness={0.2} materials={["arrow"]} />

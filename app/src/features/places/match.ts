@@ -1,6 +1,6 @@
 // Place search → app data: which supported origin a place starts from, and which station exit a place is reached by.
 // Pure functions (FR-TRIP-*): screens feed them Kakao results or the current location.
-import { tx, type UiLang } from "../../core/i18n/index.ts";
+import { plainLabel, tx, type UiLang } from "../../core/i18n/index.ts";
 import type { Destination, LatLon, Node, Station, Trip } from "../../core/types.ts";
 
 export type Place = LatLon & { id: string; name: string; address: string; category: string };
@@ -49,20 +49,29 @@ export function nearestExit(station: Station, p: LatLon): { exitNodeId: string; 
 
 /** The exit a destination is guided to: nearest to its location, or its fallback exit when it has none. */
 export function exitFor(station: Station, d: Destination): { exitNodeId: string; distanceM?: number } {
+  if (d.exitNodeId === "lotte_entrance") return { exitNodeId: d.exitNodeId };
   return (d.geo && nearestExit(station, d.geo)) || { exitNodeId: d.exitNodeId };
 }
 
 export type DestMatch =
-  | { kind: "ok"; stationId: string; exitNodeId: string; walkM: number }
+  | { kind: "ok"; stationId: string; exitNodeId: string; walkM?: number }
   | { kind: "unsupported"; nearestStationId: string; distanceM: number }
   | { kind: "none" };
 
 /** Supported station + exit for a destination place. Use every station with coordinates. */
-export function matchDestination(p: LatLon, stations: Record<string, Station>): DestMatch {
+export function isLotteStore(name: string): boolean {
+  return /롯데백화점|lottedep(?:artment|t)store|樂天百貨/i.test(plainLabel(name).replace(/[\s.]/g, ""));
+}
+
+export function matchDestination(p: LatLon & { name?: string }, stations: Record<string, Station>): DestMatch {
   const ids = Object.keys(stations).filter((id) => stations[id]?.geo);
   const ranked = ids.map((id) => ({ id, d: distanceM(stations[id].geo!, p) })).sort((a, b) => a.d - b.d);
   const near = ranked[0];
   if (!near) return { kind: "none" };
+  const store = stations[near.id].destinations.find(d => d.exitNodeId === "lotte_entrance");
+  if (store?.geo && p.name && isLotteStore(p.name) && distanceM(store.geo, p) < 300) {
+    return { kind: "ok", stationId: near.id, exitNodeId: store.exitNodeId };
+  }
   const exit = nearestExit(stations[near.id], p);
   if (!exit || near.d > MAX_DEST_M) return { kind: "unsupported", nearestStationId: near.id, distanceM: near.d };
   return { kind: "ok", stationId: near.id, exitNodeId: exit.exitNodeId, walkM: exit.distanceM };

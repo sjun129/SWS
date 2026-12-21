@@ -13,7 +13,10 @@ test("distance is about right", () => {
   expect(distanceM(stations.seomyeon.geo!, { lat: 35.115, lon: 129.0422 })).toBeLessThan(5100);
 });
 
-test("Lotte Dept. Store Busan main resolves to Seomyeon exit 7 (the route-B AR flow)", () => {
+test("Lotte Department Store uses the underground entrance, other places keep the nearest exit", () => {
+  for (const name of ["롯데백화점 부산본점", "Lotte Department Store", "樂天百貨"]) {
+    expect(matchDestination({ ...LOTTE_BUSAN_MAIN, name }, stations)).toMatchObject({ kind: "ok", exitNodeId: "lotte_entrance" });
+  }
   expect(matchDestination(LOTTE_BUSAN_MAIN, stations)).toMatchObject({ kind: "ok", stationId: "seomyeon", exitNodeId: "exit7" });
   expect(nearestExit(stations.seomyeon, LOTTE_BUSAN_MAIN)!.distanceM).toBeLessThan(250);
 });
@@ -45,7 +48,7 @@ test("Kakao documents become places; junk is dropped", () => {
 test("app-data matches: destinations first, then exits, then the station", () => {
   expect(localMatches("사상역", stations, "ko")).toContainEqual(expect.objectContaining({ kind: "station", stationId: "sasang" }));
   const lotte = localMatches("롯데", stations, "ko");
-  expect(lotte[0]).toMatchObject({ kind: "destination", exitNodeId: "exit7" });
+  expect(lotte[0]).toMatchObject({ kind: "destination", exitNodeId: "lotte_entrance" });
   expect(localMatches("7번", stations, "ko")[0]).toMatchObject({ kind: "exit", exitNodeId: "exit7" });
   expect(localMatches("서면", stations, "ko").some((h) => h.kind === "station")).toBe(true);
   expect(localMatches("  ", stations, "ko")).toEqual([]);
@@ -54,9 +57,9 @@ test("app-data matches: destinations first, then exits, then the station", () =>
 test("data destinations go to the exit nearest their location; no location keeps the fallback exit", () => {
   const st = stations.seomyeon;
   const byName = (ko: string) => st.destinations.find((d) => d.name.ko === ko)!;
-  const lotte = exitFor(st, byName("롯데백화점·롯데호텔"));
-  expect(lotte.exitNodeId).toBe("exit7");
-  expect(lotte.distanceM).toBeLessThan(250);
+  const lotte = exitFor(st, byName("롯데백화점"));
+  expect(lotte.exitNodeId).toBe("lotte_entrance");
+  expect(exitFor(st, byName("롯데호텔")).exitNodeId).toBe("exit7");
   // Directions ("… 방면") have no location: their data exit stands.
   expect(exitFor(st, byName("전포동 방면"))).toEqual({ exitNodeId: "exit6" });
   // The nearest exit is exactly the minimum of exitDistanceM over the station's exits.

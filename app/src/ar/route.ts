@@ -12,18 +12,18 @@ function segmentT(p: Vec3, a: Vec3, b: Vec3): number {
   return len2 === 0 ? 0 : Math.min(1, Math.max(0, dot(sub(p, a), ab) / len2));
 }
 
-const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /**
  * Where p is along the polyline: index of the closest segment, the distance to it, and the
  * remaining length from the closest point to the end. A single point counts as a zero-length
  * segment; no points gives distance Infinity.
  */
-export function polylineProgress(p: Vec3, pts: readonly Vec3[]): { segment: number; distance: number; remaining: number } {
+export function polylineProgress(p: Vec3, pts: readonly Vec3[], segment: number | null = null): { segment: number; distance: number; remaining: number } {
   if (pts.length === 0) return { segment: 0, distance: Infinity, remaining: 0 };
   if (pts.length === 1) return { segment: 0, distance: dist(p, pts[0]), remaining: 0 };
   let best = { segment: 0, distance: Infinity, t: 0 };
-  for (let i = 0; i < pts.length - 1; i++) {
+  for (let i = segment ?? 0; i < pts.length - 1 && (segment === null || i === segment); i++) {
     const t = segmentT(p, pts[i], pts[i + 1]);
     const d = dist(p, lerp(pts[i], pts[i + 1], t));
     if (d < best.distance) best = { segment: i, distance: d, t };
@@ -31,6 +31,11 @@ export function polylineProgress(p: Vec3, pts: readonly Vec3[]): { segment: numb
   let remaining = dist(pts[best.segment], pts[best.segment + 1]) * (1 - best.t);
   for (let i = best.segment + 1; i < pts.length - 1; i++) remaining += dist(pts[i], pts[i + 1]);
   return { segment: best.segment, distance: best.distance, remaining };
+}
+
+/** Projection onto the end of a segment can leave zero route metres while the user is far off to the side. */
+export function distanceToArrival(feet: Vec3 | null, end: Vec3 | undefined, remaining: number): number {
+  return feet && end ? Math.max(remaining, dist(feet, end)) : Infinity;
 }
 
 /** FR-ROUTE-03: distance from p to the route polyline (m). */

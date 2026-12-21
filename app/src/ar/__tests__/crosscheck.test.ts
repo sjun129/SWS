@@ -3,7 +3,7 @@
  * `server.server_pose(AR_POSE)` with the server's DEFAULT_MAP_FROM_AR (see vps-mock/README.md);
  * if either side changes its convention, this test or vps-mock/test_server.py fails.
  */
-import { computeArFromMap, invertPose } from "../../core/geo/align";
+import { computeArFromMap6Dof, invertPose } from "../../core/geo/align";
 import type { Pose } from "../../core/types";
 
 const close = (a: readonly number[], b: readonly number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 9));
@@ -22,8 +22,8 @@ const SERVER_POSE: Pose = {
   rotation: [0.5435385039325252, -0.062041429608396044, -0.830105255364747, -0.10789819632768162],
 };
 
-test("computeArFromMap(server pose) recovers inverse(MAP_FROM_AR)", () => {
-  const t = computeArFromMap(SERVER_POSE, AR_POSE);
+test("computeArFromMap6Dof(server pose) recovers inverse(MAP_FROM_AR)", () => {
+  const t = computeArFromMap6Dof(SERVER_POSE, AR_POSE);
   const expected = invertPose(MAP_FROM_AR);
   close(t.position, expected.position);
   const sign = Math.sign(t.rotation[3] * expected.rotation[3]) || 1;

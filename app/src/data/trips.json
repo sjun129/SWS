@@ -60,7 +60,7 @@
           "kind": "exit",
           "stationId": "seomyeon",
           "fromNodeId": "l2_platform",
-          "exitNodeId": "exit7",
+          "exitNodeId": "lotte_entrance",
           "minutes": 3
         }
       ]
@@ -98,7 +98,7 @@
           "kind": "exit",
           "stationId": "seomyeon",
           "fromNodeId": "l2_platform",
-          "exitNodeId": "exit7",
+          "exitNodeId": "lotte_entrance",
           "minutes": 3
         }
       ]
@@ -136,7 +136,7 @@
           "kind": "exit",
           "stationId": "seomyeon",
           "fromNodeId": "l1_platform",
-          "exitNodeId": "exit7",
+          "exitNodeId": "lotte_entrance",
           "minutes": 3
         }
       ]

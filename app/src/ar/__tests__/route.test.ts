@@ -1,9 +1,8 @@
-import type { Vec3 } from "../../core/types";
+import type { Vec3, Station as SampleStation } from "../../core/types";
 import { stations } from "../../data";
 import { findRoute } from "../../core/route/astar";
-import { distanceToPolyline, nearestNode, polylineProgress, routeNodes, routePoints } from "../route";
+import { distanceToArrival, distanceToPolyline, nearestNode, polylineProgress, routeNodes, routePoints } from "../route";
 import sampleJson from "../../core/__tests__/fixtures/sample-station.json";
-import type { Station as SampleStation } from "../../core/types";
 const sample = sampleJson as unknown as SampleStation;
 
 const L: Vec3[] = [
@@ -46,4 +45,18 @@ test("route points put via waypoints between nodes and map segments back to edge
   expect(pts).toEqual([[0, 0, 0], [5, 0, 2], [10, 0, 0], [10, 0, 10]]);
   expect(edgeOf).toEqual([0, 0, 1]);
   expect(edgeOf[polylineProgress([10, 0, 6], pts).segment]).toBe(1);
+});
+
+test("Lotte arrival requires proximity to the entrance even at the last segment", () => {
+  const st = stations.seomyeon3b;
+  const { pts } = routePoints(st.nodes, st.edges);
+  const end = pts.at(-1)!, prev = pts.at(-2)!;
+  const x = end[0] - prev[0], z = end[2] - prev[2];
+  const scale = 8 / Math.hypot(x, z);
+  const side: Vec3 = [end[0] - z * scale, end[1], end[2] + x * scale];
+  const progress = polylineProgress(side, pts, pts.length - 2);
+  expect(progress.remaining).toBeCloseTo(0);
+  expect(distanceToArrival(side, end, progress.remaining)).toBeCloseTo(8);
+  expect(distanceToArrival(end, end, 0)).toBe(0);
+  expect(distanceToArrival(null, end, 0)).toBe(Infinity);
 });

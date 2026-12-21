@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.prototype.busanmetrobuddy"
     },
     "android": {
+      "versionCode": 17,
       "package": "com.prototype.busanmetrobuddy",
       "adaptiveIcon": {
         "backgroundColor": "#012A71",

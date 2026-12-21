@@ -4,6 +4,8 @@ import { stepSentence, tx } from "../core/i18n/index.ts";
 import type { Edge, Lang, Node, Pose, Station, Vec3 } from "../core/types.ts";
 import type { ArSceneProps } from "./ArScene.tsx";
 import { vpsPoseLookingAlong } from "./camera.ts";
+import { stackedMap } from "./zone.ts";
+import { groundPath } from "./ground.ts";
 import { dist, routeNodes, routePoints } from "./route.ts";
 
 /** Show arrows/sentences for action nodes within this distance of the camera (FR-AR-02). */
@@ -40,31 +42,43 @@ export function sceneContent(
   arFromMap: Pose,
   camMap: Vec3 | null,
   lang: Lang,
-): Omit<ArSceneProps, "onCamera"> {
+  camera: Vec3 | undefined,
+  floorY: number | undefined,
+  segment: number | null,
+) {
   const nodes = routeNodes(station, route, fromId);
-  const ar = (n: Node) => mapToAr(arFromMap, n.pos!);
-  const path = routePoints(nodes, route).pts.map((p) => add(mapToAr(arFromMap, p), UP, LINE_LIFT_M));
+  const { pts } = routePoints(nodes, route);
+  const world = pts.map((p) => mapToAr(arFromMap, p));
+  const ground = camera && floorY !== undefined ? groundPath(world, camera, floorY, segment) : null;
+  const path = (ground?.path ?? (station.vpsMapId === stackedMap ? [] : world)).map((p) => add(p, UP, LINE_LIFT_M));
+  const ar = (n: Node) => add(mapToAr(arFromMap, n.pos!), UP, ground?.lift ?? 0);
   const arrows: Vec3[][] = [];
   const labels: ArSceneProps["labels"] = [];
 
+  if (!ground && station.vpsMapId === stackedMap) return { path, arrows, labels, pull: 0 };
   route.forEach((edge, i) => {
     const [from, to] = [nodes[i], nodes[i + 1]];
     if (!from?.pos || !to?.pos) return;
     if (i > 0 && edge.action === "straight") return;
     if (camMap && dist(camMap, from.pos) > ACTION_RADIUS_M) return;
-    const a = ar(from);
-    const dir = flatDir(a, edge.via?.[0] ? mapToAr(arFromMap, edge.via[0]) : ar(to)); // point along the walk, not the straight line
+    const point = world[pts.indexOf(from.pos)];
+    const distance = ground?.ahead.get(point);
+    if (ground && distance === undefined) return;
+    const a = ground ? ground.place(point, distance!) : point;
+    const next = mapToAr(arFromMap, edge.via?.[0] ?? to.pos);
+    const dir = flatDir(a, ground ? ground.place(next, distance! + dist(point, next)) : next);
     if (dir) arrows.push(chevron(a, dir));
     labels.push({ pos: add(a, UP, SENTENCE_HEIGHT_M), text: stepSentence(lang, edge, to), landmark: false });
   });
 
   for (const n of nodes) {
     if (!n.pos || !LANDMARKS.has(n.type)) continue;
+    if (segment !== null && !ground?.ahead.has(world[pts.indexOf(n.pos)])) continue;
     const local = tx(n.name, lang);
     const text = n.name.ko && n.name.ko !== local ? `${local}\n${n.name.ko}` : local; // FR-AR-03
     labels.push({ pos: add(ar(n), UP, LANDMARK_HEIGHT_M), text, landmark: true });
   }
-  return { path, arrows, labels };
+  return { path, arrows, labels, pull: ground?.pull ?? 0 };
 }
 
 /**

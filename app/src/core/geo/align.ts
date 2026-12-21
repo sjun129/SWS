@@ -5,7 +5,8 @@
  * - AR frame: ARKit/ARCore world frame. Right-handed, y-up (gravity), meters, origin where
  *   the AR session started. AR camera axes (OpenGL style): +x right, +y up, camera looks -z.
  * - Map frame: COLMAP/hloc map of the station, metric scale (FR-MAP-03). Node `pos` is in
- *   this frame. Not assumed gravity-aligned; the full 6-DoF transform handles any rotation.
+ *   this frame. Gravity-aligned, +y up (the server's MapFrame, built with --up), like the AR frame,
+ *   so aligning the two only needs a yaw about +y and a translation (4-DoF, computeArFromMap).
  *
  * Pose convention: a Pose {position, rotation} of frame B expressed in frame A is the rigid
  * transform A_from_B, i.e. p_A = rotate(rotation, p_B) + position. Quaternions are [x, y, z, w].
@@ -87,12 +88,42 @@ export function vpsPoseToMapFromArCamera(vpsPose: Pose): Pose {
 
 /**
  * T_ar_from_map = AR_from_cam ∘ (map_from_cam)^-1, from one VPS result and the AR camera pose
- * captured with the same frame.
+ * captured with the same frame. Full 6-DoF: the single VPS pose's pitch/roll error tilts the whole
+ * map. Kept to pin the pose convention (crosscheck.test.ts) and for diagnostics; the app uses
+ * computeArFromMap.
  */
-// ponytail: full 6-DoF from a single pose; VPS pitch/roll error tilts the whole path. Switch to
-// yaw-only (keep AR gravity) once the map is known to be gravity-aligned.
-export function computeArFromMap(vpsPose: Pose, arPose: Pose): Pose {
+export function computeArFromMap6Dof(vpsPose: Pose, arPose: Pose): Pose {
   return composePose(arPose, invertPose(vpsPoseToMapFromArCamera(vpsPose)));
+}
+
+/** Rotation about +y only: the twist of q about the vertical axis (swing-twist decomposition). */
+export function yawOnly(q: Quat): Quat {
+  const n = Math.hypot(q[1], q[3]);
+  return n < 1e-9 ? [0, 0, 0, 1] : [0, q[1] / n, 0, q[3] / n];
+}
+
+/**
+ * T_ar_from_map with 4-DoF: yaw from VPS, pitch/roll left to AR gravity (both frames are y-up), and
+ * the translation that puts the VPS camera position exactly on the AR camera. A VPS tilt error of ε
+ * then no longer lifts a point d metres ahead by d·tan ε (6-DoF does: 0.30 m at 10 m for 1.7°).
+ */
+export function computeArFromMap(vpsPose: Pose, arPose: Pose): Pose {
+  const mapFromCam = vpsPoseToMapFromArCamera(vpsPose);
+  const rotation = yawOnly(quatMul(arPose.rotation, quatConj(mapFromCam.rotation)));
+  const r = rotate(rotation, mapFromCam.position);
+  return { position: [arPose.position[0] - r[0], arPose.position[1] - r[1], arPose.position[2] - r[2]], rotation };
+}
+
+/**
+ * Debug: the alignment's yaw and how far the VPS camera's tilt disagrees with AR gravity (deg), i.e.
+ * the pitch (about AR x) and roll (about AR z) that computeArFromMap drops.
+ */
+export function alignmentTilt(vpsPose: Pose, arPose: Pose): { yawDeg: number; pitchDeg: number; rollDeg: number } {
+  const full = quatMul(arPose.rotation, quatConj(vpsPoseToMapFromArCamera(vpsPose).rotation));
+  const twist = yawOnly(full);
+  const swing = quatMul(full, quatConj(twist)); // full = swing ∘ twist
+  const deg = (v: number) => (v * 180) / Math.PI;
+  return { yawDeg: (deg(2 * Math.atan2(twist[1], twist[3])) + 540) % 360 - 180, pitchDeg: deg(2 * Math.atan2(swing[0], swing[3])), rollDeg: deg(2 * Math.atan2(swing[2], swing[3])) };
 }
 
 /** Map-frame point (e.g. node.pos) -> AR scene position. */
